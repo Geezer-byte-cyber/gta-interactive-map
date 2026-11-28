@@ -14,6 +14,9 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
   const [draft, setDraft] = useState(emptyRecipe());
   const [desired, setDesired] = useState('1');
   const [selectedRecipeId, setSelectedRecipeId] = useState('');
+  const [recipeSearch, setRecipeSearch] = useState('');
+  const [showRecipeResults, setShowRecipeResults] = useState(false);
+  const [expandedLinks, setExpandedLinks] = useState({});
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('calculator');
 
@@ -31,7 +34,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
     if (error) setNotice(error.message);
     else {
       setRecipes(data || []);
-      setSelectedRecipeId(current => current && (data || []).some(r => r.id === current) ? current : ((data || [])[0]?.id || ''));
+      setSelectedRecipeId(current => current && (data || []).some(r => r.id === current) ? current : '');
     }
     setLoading(false);
   };
@@ -40,28 +43,43 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
   const selectedRecipe = recipes.find(r => r.id === selectedRecipeId);
   const target = Math.max(0, Number(desired) || 0);
   const totals = new Map();
-  const expansions = [];
-  const expandRecipe = (recipe, outputAmount, path = [], depth = 0) => {
-    if (!recipe || depth > 12 || path.includes(recipe.id)) return;
+  const findLinkedRecipe = (ingredientName, parentId) => recipes.find(r => r.id !== parentId &&
+    (r.output_name || r.name).trim().toLowerCase() === ingredientName.trim().toLowerCase());
+  const collectRawMaterials = (recipe, outputAmount, path = []) => {
+    if (!recipe || path.includes(recipe.id) || path.length > 12) return;
     const multiplier = outputAmount / Number(recipe.output_quantity || 1);
-    const childRows = [];
     (recipe.ingredients || []).forEach(ingredient => {
       const amount = Number(ingredient.quantity) * multiplier;
-      const linked = recipes.find(r => r.id !== recipe.id &&
-        (r.output_name || r.name).trim().toLowerCase() === ingredient.name.trim().toLowerCase());
-      const safeLinked = linked && !path.includes(linked.id) && depth < 12 ? linked : null;
-      childRows.push({ name: ingredient.name, quantity: amount, linked: !!safeLinked });
-      if (safeLinked) {
-        expandRecipe(safeLinked, amount, [...path, recipe.id], depth + 1);
-      } else {
+      const linked = findLinkedRecipe(ingredient.name, recipe.id);
+      if (linked && !path.includes(linked.id)) collectRawMaterials(linked, amount, [...path, recipe.id]);
+      else {
         const key = ingredient.name.trim().toLowerCase();
         const previous = totals.get(key);
         totals.set(key, { name: previous?.name || ingredient.name, quantity: (previous?.quantity || 0) + amount });
       }
     });
-    expansions.push({ recipe, outputAmount, childRows, depth });
   };
-  if (selectedRecipe && target > 0) expandRecipe(selectedRecipe, target);
+  if (selectedRecipe && target > 0) collectRawMaterials(selectedRecipe, target);
+  const renderRecipeBreakdown = (recipe, outputAmount, path = [], depth = 0) => {
+    if (!recipe || path.includes(recipe.id) || depth > 12) return null;
+    const multiplier = outputAmount / Number(recipe.output_quantity || 1);
+    return <article className="crafting-linked-card" key={recipe.id + '-' + depth} style={{marginLeft: Math.min(depth, 4) * 12}}>
+      <div className="eyebrow">{depth === 0 ? 'MAIN RECIPE' : 'LINKED RECIPE'}</div>
+      <strong>{numberText(outputAmount)} × {recipe.name}</strong>
+      <div className="ingredient-list">{(recipe.ingredients || []).map((ingredient, index) => {
+        const amount = Number(ingredient.quantity) * multiplier;
+        const linked = findLinkedRecipe(ingredient.name, recipe.id);
+        const key = recipe.id + ':' + ingredient.name.toLowerCase();
+        const expanded = expandedLinks[key] === true;
+        const canExpand = linked && !path.includes(linked.id) && depth < 12;
+        return <div className="ingredient-row" key={index}>
+          <span>{canExpand ? <button type="button" className="crafting-ingredient-link" onClick={() => setExpandedLinks(current => ({ ...current, [key]: !current[key] }))}>{ingredient.name} <span>{expanded ? '− Hide recipe' : '+ View recipe'}</span></button> : ingredient.name}</span>
+          <strong>{numberText(amount)}</strong>
+          {canExpand && expanded && <div className="crafting-nested-recipe">{renderRecipeBreakdown(linked, amount, [...path, recipe.id], depth + 1)}</div>}
+        </div>;
+      })}</div>
+    </article>;
+  };
   const visibleRecipes = useMemo(() => recipes.filter(r =>
     (canViewHidden || !r.is_hidden) &&
     `${r.name} ${r.output_name} ${r.description} ${(r.ingredients || []).map(i => i.name).join(' ')}`.toLowerCase().includes(search.toLowerCase())
@@ -115,9 +133,17 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
           <div className="calculator-head"><Calculator size={17}/> WHAT ARE YOU MAKING?</div>
           {!recipes.length ? <div className="crafting-empty">No recipes are available yet.</div> : <>
             <label className="crafting-select-recipe">I want to make
-              <select value={selectedRecipeId} onChange={e => setSelectedRecipeId(e.target.value)}>
-                {recipes.map(recipe => <option key={recipe.id} value={recipe.id}>{recipe.name}</option>)}
-              </select>
+              <div className="crafting-recipe-search">
+                <Search size={17}/>
+                <input type="search" value={recipeSearch} placeholder="Search for an item to craft..." onFocus={() => setShowRecipeResults(true)} onChange={e => { setRecipeSearch(e.target.value); setShowRecipeResults(true); }} onKeyDown={e => { if (e.key === 'Escape') setShowRecipeResults(false); }}/>
+                {recipeSearch && <button type="button" onClick={() => { setRecipeSearch(''); setSelectedRecipeId(''); setShowRecipeResults(true); }}>Clear</button>}
+              </div>
+              {showRecipeResults && <div className="crafting-recipe-results">
+                {recipes.filter(recipe => recipe.name.toLowerCase().includes(recipeSearch.trim().toLowerCase())).slice(0, 8).map(recipe => <button type="button" key={recipe.id} onClick={() => { setSelectedRecipeId(recipe.id); setRecipeSearch(recipe.name); setShowRecipeResults(false); setExpandedLinks({}); }}>
+                  <span>{recipe.name}</span><small>Recipe available</small>
+                </button>)}
+                {!recipes.some(recipe => recipe.name.toLowerCase().includes(recipeSearch.trim().toLowerCase())) && <p>No matching recipes found.</p>}
+              </div>}
             </label>
             <label className="desired-output">How many do you need?
               <input type="number" min="0.001" step="any" value={desired} onChange={e => setDesired(e.target.value)}/>
@@ -129,14 +155,11 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
                 {[...totals.values()].map(item => <div className="ingredient-row" key={item.name}><span>{item.name}</span><strong>{numberText(item.quantity)}</strong></div>)}
                 {!totals.size && <p>No raw materials are listed for this recipe.</p>}
               </div>
-              {expansions.length > 1 && <div className="crafting-linked-recipes">
-                <h3>LINKED RECIPES & CRAFTING BREAKDOWN</h3>
-                {expansions.map((entry, index) => <article className="crafting-linked-card" key={entry.recipe.id + '-' + index} style={{marginLeft: Math.min(entry.depth, 4) * 12}}>
-                  <div className="eyebrow">{entry.depth === 0 ? 'MAIN RECIPE' : 'LINKED RECIPE'}</div>
-                  <strong>{numberText(entry.outputAmount)} × {entry.recipe.name}</strong>
-                  <div className="ingredient-list">{entry.childRows.map((item, i) => <div className="ingredient-row" key={i}><span>{item.name}{item.linked ? ' · recipe expanded below' : ''}</span><strong>{numberText(item.quantity)}</strong></div>)}</div>
-                </article>)}
-              </div>}
+              <div className="crafting-linked-recipes">
+                <h3>RECIPE BREAKDOWN</h3>
+                <p className="crafting-breakdown-hint">Select any highlighted ingredient to open its recipe.</p>
+                {renderRecipeBreakdown(selectedRecipe, target)}
+              </div>
             </>}
           </>}
         </section>
