@@ -5,7 +5,7 @@ import { Plus, Search, X, Save, Trash2, MessageSquare, Package, UserPlus, Refres
 const STATUSES = ['New', 'In Progress', 'Waiting', 'Completed', 'Delivered', 'Cancelled'];
 const PAYMENT_STATUSES = [{ value: 'awaiting_payment', label: 'Awaiting payment' }, { value: 'paid', label: 'Paid' }];
 const money = value => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(Number(value) || 0);
-const emptyOrder = () => ({ title: '', description: '', customer_user_id: '', amount_due: '0.00', items: [{ name: '', quantity: 1 }] });
+const emptyOrder = () => ({ title: '', description: '', customer_user_id: '', amount_due: '0', items: [] });
 
 export default function OrdersPanel({ isCustomer = false, canManage = false, canCreate = false, canEdit = false, canDelete = false, canManageCustomers = false, username = '', previewUserId = null, previewReadOnly = false }) {
   const [orders, setOrders] = useState([]);
@@ -24,6 +24,9 @@ export default function OrdersPanel({ isCustomer = false, canManage = false, can
   const [customerForm, setCustomerForm] = useState({ username: '', password: '', enablePortal: false });
   const [showCustomerForm, setShowCustomerForm] = useState(false);
   const [catalogueCategories, setCatalogueCategories] = useState([]);
+  const [catalogueItems, setCatalogueItems] = useState([]);
+  const [itemSearch, setItemSearch] = useState('');
+  const [itemPickerOpen, setItemPickerOpen] = useState(false);
   const [editingCustomerAccess, setEditingCustomerAccess] = useState(null);
   const [customerCatalogueEnabled, setCustomerCatalogueEnabled] = useState(false);
   const [customerCategoryIds, setCustomerCategoryIds] = useState([]);
@@ -36,6 +39,8 @@ export default function OrdersPanel({ isCustomer = false, canManage = false, can
 
   const load = async () => {
     setLoading(true);
+    const { data: catalogueData } = await supabase.from('catalogue_items').select('id,name,price,description').order('name');
+    setCatalogueItems(catalogueData || []);
     const { data, error } = await supabase.from('orders').select('*').order('updated_at', { ascending: false });
     if (error) setNotice(error.message);
     else setOrders(previewUserId ? (data || []).filter(order => order.customer_user_id === previewUserId) : (data || []));
@@ -57,16 +62,31 @@ export default function OrdersPanel({ isCustomer = false, canManage = false, can
     `${o.ticket_number || ''} ${o.title} ${o.description || ''} ${o.customer_username || ''}`.toLowerCase().includes(search.toLowerCase())
   ), [orders, statusFilter, search]);
 
-  const openNew = () => { setDraft(emptyOrder()); setEditingOrderId(null); setEditing(true); };
-  const openEdit = order => { setDraft({ title: order.title || '', description: order.description || '', customer_user_id: order.customer_user_id || '', amount_due: String(order.amount_due ?? 0), items: Array.isArray(order.items) && order.items.length ? order.items : [{ name: '', quantity: 1 }] }); setEditingOrderId(order.id); setEditing(true); };
+  const openNew = () => { setDraft(emptyOrder()); setItemSearch(''); setItemPickerOpen(false); setEditingOrderId(null); setEditing(true); };
+  const openEdit = order => { setDraft({ title: order.title || '', description: order.description || '', customer_user_id: order.customer_user_id || '', amount_due: String(order.amount_due ?? 0), items: Array.isArray(order.items) ? order.items : [] }); setEditingOrderId(order.id); setEditing(true); };
   const setField = (key, value) => setDraft(current => ({ ...current, [key]: value }));
-  const setItem = (index, key, value) => setDraft(current => ({ ...current, items: current.items.map((item, i) => i === index ? { ...item, [key]: value } : item) }));
+  const setItem = (index, key, value) => setDraft(current => {
+    const items = current.items.map((item, i) => i === index ? { ...item, [key]: value } : item);
+    const total = items.reduce((sum, item) => sum + (Number(item.unit_price) || 0) * Math.max(1, Number(item.quantity) || 1), 0);
+    return { ...current, items, amount_due: String(Math.round(total * 100) / 100) };
+  });
+  const addCatalogueItem = item => {
+    setDraft(current => {
+      const existing = current.items.findIndex(line => line.catalogue_item_id === item.id);
+      const items = existing >= 0
+        ? current.items.map((line, index) => index === existing ? { ...line, quantity: Number(line.quantity || 1) + 1 } : line)
+        : [...current.items, { catalogue_item_id: item.id, name: item.name, quantity: 1, unit_price: Number(item.price) || 0 }];
+      const total = items.reduce((sum, line) => sum + (Number(line.unit_price) || 0) * Math.max(1, Number(line.quantity) || 1), 0);
+      return { ...current, items, amount_due: String(Math.round(total * 100) / 100) };
+    });
+    setItemSearch(''); setItemPickerOpen(false);
+  };
   const saveOrder = async e => {
     e.preventDefault();
-    const items = draft.items.filter(i => i.name.trim()).map(i => ({ name: i.name.trim(), quantity: Math.max(1, Number(i.quantity) || 1) }));
+    const items = draft.items.filter(i => i.name.trim()).map(i => ({ ...i, name: i.name.trim(), quantity: Math.max(1, Number(i.quantity) || 1), unit_price: Number(i.unit_price) || 0 }));
     if (!draft.title.trim() || !draft.customer_user_id || !items.length) { setNotice('Add an order title, customer and at least one item.'); return; }
     setSaving(true);
-    const amountDue = Number(draft.amount_due);
+    const amountDue = items.reduce((sum, item) => sum + item.unit_price * item.quantity, 0);
     if (!Number.isFinite(amountDue) || amountDue < 0) { setNotice('Enter a valid amount to be paid.'); setSaving(false); return; }
     const payload = { title: draft.title.trim(), description: draft.description.trim(), customer_user_id: draft.customer_user_id, items, amount_due: Math.round(amountDue * 100) / 100 };
     const { error } = editingOrderId
@@ -166,6 +186,6 @@ export default function OrdersPanel({ isCustomer = false, canManage = false, can
         {!isCustomer && !previewReadOnly && <div className="order-notes"><h4><MessageSquare size={14}/> Internal staff notes</h4><p>Only staff with Orders management access can see these notes.</p>{(notes[selected.id] || []).map(n => <div className="order-note" key={n.id}>{n.note}<small>{new Date(n.created_at).toLocaleString()}</small></div>)}{canEdit && <><textarea value={noteDraft} onChange={e => setNoteDraft(e.target.value)} placeholder="Add an internal note…"/><button className="small-btn" onClick={addNote}>Add note</button></>}</div>}
       </> : <div className="orders-placeholder"><Package size={28}/><p>Select an order ticket to view its details.</p></div>}</div>
     </div>}
-    {editing && <div className="modal-backdrop"><div className="modal recipe-modal"><button className="modal-close" onClick={() => { setEditing(false); setEditingOrderId(null); }}><X/></button><div className="eyebrow">CUSTOMER TICKET</div><h2>{editingOrderId ? 'Edit order' : 'Create order'}</h2><form onSubmit={saveOrder}><label>Order title<input required value={draft.title} onChange={e => setField('title',e.target.value)} placeholder="e.g. Vehicle upgrade request"/></label><label>Customer<select required value={draft.customer_user_id} onChange={e => setField('customer_user_id',e.target.value)}><option value="">Choose customer…</option>{customers.map(c => <option key={c.user_id} value={c.user_id}>{c.username}</option>)}</select></label><label>Order details<textarea rows="3" value={draft.description} onChange={e => setField('description',e.target.value)} placeholder="Details visible to the customer…"/></label><label>Amount to be paid (£)<input required type="number" min="0" step="0.01" value={draft.amount_due} onChange={e => setField('amount_due',e.target.value)} placeholder="0.00"/></label><div className="ingredient-form-head">ORDER ITEMS <button type="button" className="small-btn" onClick={() => setField('items',[...draft.items,{name:'',quantity:1}])}><Plus size={12}/> Add item</button></div>{draft.items.map((item,i) => <div className="ingredient-form-row" key={i}><input value={item.name} onChange={e => setItem(i,'name',e.target.value)} placeholder="Item / service"/><input type="number" min="1" step="1" value={item.quantity} onChange={e => setItem(i,'quantity',e.target.value)} aria-label="Quantity"/><button type="button" className="danger-icon" onClick={() => setField('items',draft.items.filter((_,j)=>j!==i))}><Trash2 size={13}/></button></div>)}<div className="modal-actions"><button type="button" className="outline-btn" onClick={() => setEditing(false)}>Cancel</button><button className="primary" disabled={saving}><Save size={14}/> {editingOrderId ? 'Save changes' : 'Create ticket'}</button></div></form></div></div>}
+    {editing && <div className="modal-backdrop"><div className="modal recipe-modal"><button className="modal-close" onClick={() => { setEditing(false); setEditingOrderId(null); }}><X/></button><div className="eyebrow">CUSTOMER TICKET</div><h2>{editingOrderId ? 'Edit order' : 'Create order'}</h2><form onSubmit={saveOrder}><label>Order title<input required value={draft.title} onChange={e => setField('title',e.target.value)} placeholder="e.g. Vehicle upgrade request"/></label><label>Customer<select required value={draft.customer_user_id} onChange={e => setField('customer_user_id',e.target.value)}><option value="">Choose customer…</option>{customers.map(c => <option key={c.user_id} value={c.user_id}>{c.username}</option>)}</select></label><label>Order details<textarea rows="3" value={draft.description} onChange={e => setField('description',e.target.value)} placeholder="Details visible to the customer…"/></label><div className="order-catalogue-picker"><label>Find catalogue items<input value={itemSearch} onFocus={() => setItemPickerOpen(true)} onChange={e => {setItemSearch(e.target.value);setItemPickerOpen(true);}} placeholder="Search catalogue by item name..."/></label>{itemPickerOpen && <div className="order-catalogue-results">{catalogueItems.filter(item => item.name.toLowerCase().includes(itemSearch.toLowerCase())).slice(0,10).map(item=><button type="button" key={item.id} onClick={() => addCatalogueItem(item)}><span>{item.name}</span><strong>{money(item.price)}</strong></button>)}{!catalogueItems.some(item => item.name.toLowerCase().includes(itemSearch.toLowerCase())) && <p>No matching catalogue items.</p>}</div>}</div><div className="ingredient-form-head">ORDER ITEMS</div>{draft.items.map((item,i) => <div className="ingredient-form-row order-catalogue-line" key={i}><span>{item.name}<small>{money(item.unit_price)} each</small></span><input type="number" min="1" step="1" value={item.quantity} onChange={e => setItem(i,'quantity',e.target.value)} aria-label="Quantity"/><strong>{money((Number(item.unit_price)||0)*(Number(item.quantity)||1))}</strong><button type="button" className="danger-icon" onClick={() => {const items=draft.items.filter((_,j)=>j!==i);const total=items.reduce((sum,line)=>sum+(Number(line.unit_price)||0)*(Number(line.quantity)||1),0);setDraft(current=>({...current,items,amount_due:String(Math.round(total*100)/100)}));}}><Trash2 size={13}/></button></div>)}<div className="order-catalogue-total"><span>ORDER TOTAL</span><strong>{money(draft.items.reduce((sum,item)=>sum+(Number(item.unit_price)||0)*(Number(item.quantity)||1),0))}</strong></div><div className="modal-actions"><button type="button" className="outline-btn" onClick={() => setEditing(false)}>Cancel</button><button className="primary" disabled={saving}><Save size={14}/> {editingOrderId ? 'Save changes' : 'Create ticket'}</button></div></form></div></div>}
   </section>;
 }
