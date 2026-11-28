@@ -254,7 +254,7 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
         <div className="storage-inventory-layout">
           <section className="storage-inventory-panel">
             <div className="storage-panel-title"><h3><Package size={17}/> Items in storage</h3><button className="outline-btn" onClick={() => loadInventory(selectedStorage)}><RefreshCw size={13}/> Refresh</button></div>
-            {!readOnly && <form className="storage-add-form storage-add-form-top" onSubmit={e => { e.preventDefault(); submitMovement(itemDraft.name, 'add', itemDraft.quantity, itemDraft.unitWeight); }}>
+            {!readOnly && <form className="storage-add-form storage-add-form-top" onSubmit={e => { e.preventDefault(); submitMovement(itemDraft.name, 'add', itemDraft.quantity, itemDraft.unitWeight, itemDraft.isBoxed); }}>
               <h4><Plus size={15}/> Add new item</h4>
               <label>Item name<input required value={itemDraft.name} onChange={e => setItemDraft(current => ({ ...current, name: e.target.value }))} placeholder="e.g. Metal scraps"/></label>
               <div className="storage-add-fields">
@@ -273,7 +273,7 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
             {!items.length ? <div className="crafting-empty">{readOnly ? 'This storage has no items yet.' : 'This storage is empty. Add the first item below.'}</div> : !filteredItems.length ? <div className="crafting-empty">No items match “{itemSearch}”.</div> : <div className="storage-items-grid">{filteredItems.map(item => {
               const row = rowActions[item.id] || { quantity: '1' };
               return <article className="storage-item-row" key={item.id}>
-                <div className="storage-item-info"><strong>{item.name}</strong><span>{item.quantity.toLocaleString()} in stock</span><span>{item.is_boxed ? 'BOXED · 0 weight' : formatWeight(item.unit_weight) + ' weight each · ' + formatWeight(item.quantity * item.unit_weight) + ' total'}</span></div>
+                <div className="storage-item-info"><strong>{item.name}{item.is_boxed ? ' (boxed)' : ''}</strong><span>{item.quantity.toLocaleString()} in stock</span><span>{item.is_boxed ? 'BOXED · 0 weight' : formatWeight(item.unit_weight) + ' weight each · ' + formatWeight(item.quantity * item.unit_weight) + ' total'}</span></div>
                 {!readOnly && <div className="storage-item-controls">
                   <input aria-label={`Quantity for ${item.name}`} type="number" min="1" step="1" value={row.quantity} onChange={e => setRowActions(current => ({ ...current, [item.id]: { quantity: e.target.value } }))}/>
                   <button className="small-btn" disabled={itemBusy} onClick={() => submitMovement(item.name, 'add', row.quantity, item.unit_weight, item.is_boxed)}><Plus size={13}/> Add</button>
