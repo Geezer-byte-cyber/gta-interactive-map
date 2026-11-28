@@ -19,6 +19,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
   const [expandedLinks, setExpandedLinks] = useState({});
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('calculator');
+  const [unevenPromptOpen, setUnevenPromptOpen] = useState(false);
 
   const canAdd = permissions.isOwner || permissions.canAdd;
   const canEdit = permissions.isOwner || permissions.canEdit;
@@ -60,6 +61,29 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
     });
   };
   if (selectedRecipe && target > 0) collectRawMaterials(selectedRecipe, target);
+  const getCalculatedIngredientAmounts = (recipe, outputAmount, path = []) => {
+    if (!recipe || path.includes(recipe.id) || path.length > 12) return [];
+    const multiplier = outputAmount / Number(recipe.output_quantity || 1);
+    return (recipe.ingredients || []).flatMap(ingredient => {
+      const amount = Number(ingredient.quantity) * multiplier;
+      const linked = findLinkedRecipe(ingredient.name, recipe.id);
+      return [amount, ...(linked ? getCalculatedIngredientAmounts(linked, amount, [...path, recipe.id]) : [])];
+    });
+  };
+  const calculatedAmounts = selectedRecipe && target > 0
+    ? getCalculatedIngredientAmounts(selectedRecipe, target)
+    : [];
+  const hasUnevenAmounts = calculatedAmounts.some(amount => Math.abs(amount - Math.round(amount)) > 0.000001);
+  let suggestedTarget = Math.ceil(target) + 1;
+  if (hasUnevenAmounts) {
+    for (let candidate = Math.max(1, Math.ceil(target) + (Number.isInteger(target) ? 1 : 0)); candidate <= Math.ceil(target) + 10000; candidate += 1) {
+      const amounts = getCalculatedIngredientAmounts(selectedRecipe, candidate);
+      if (amounts.every(amount => Math.abs(amount - Math.round(amount)) <= 0.000001)) {
+        suggestedTarget = candidate;
+        break;
+      }
+    }
+  }
   const renderRecipeBreakdown = (recipe, outputAmount, path = [], depth = 0) => {
     if (!recipe || path.includes(recipe.id) || depth > 12) return null;
     const multiplier = outputAmount / Number(recipe.output_quantity || 1);
@@ -100,6 +124,9 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
     const ingredients = draft.ingredients.map(i => ({ name: i.name.trim(), quantity: Number(i.quantity) })).filter(i => i.name && Number.isFinite(i.quantity) && i.quantity > 0);
     if (!ingredients.length || ingredients.length !== draft.ingredients.filter(i => i.name.trim()).length) {
       setNotice('Each ingredient needs a name and a quantity greater than zero.'); return;
+    }
+    if (ingredients.some(i => !Number.isInteger(i.quantity))) {
+      setNotice('Ingredient quantities must be whole numbers. Decimal quantities are not allowed.'); return;
     }
     setSaving(true);
     const itemName = draft.name.trim();
@@ -182,7 +209,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
               </div>
             </label>
             <label className="desired-output">How many do you need?
-              <input type="number" min="0.001" step="any" value={desired} onChange={e => setDesired(e.target.value)}/>
+              <input type="number" min="1" step="1" value={desired} onChange={e => setDesired(e.target.value === '' ? '' : String(Math.max(1, Math.floor(Number(e.target.value) || 1))))}/>
             </label>
             {selectedRecipe && target > 0 && <>
               <div className="recipe-output"><span>YOUR TARGET</span><strong>{numberText(target)} × {selectedRecipe.name}</strong></div>
@@ -215,6 +242,16 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
           </div>}
         </section>
       )}
+      {selectedRecipe && hasUnevenAmounts && <div className="modal-backdrop crafting-uneven-backdrop"><div className="modal crafting-uneven-modal">
+        <div className="eyebrow">WHOLE NUMBERS REQUIRED</div>
+        <h2>Uneven ingredient quantities</h2>
+        <p>Making {numberText(target)} × {selectedRecipe.name} would require decimal ingredient amounts. Crafting quantities need to be whole numbers.</p>
+        <p>Increase your target to <strong>{numberText(suggestedTarget)} × {selectedRecipe.name}</strong> to make every ingredient amount whole.</p>
+        <div className="modal-actions">
+          <button type="button" className="outline-btn" onClick={() => setUnevenPromptOpen(false)}>Keep current amount</button>
+          <button type="button" className="primary" onClick={() => { setDesired(String(suggestedTarget)); setUnevenPromptOpen(false); }}>Increase by {numberText(suggestedTarget - target)}</button>
+        </div>
+      </div></div>}
       {editing !== null && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setEditing(null); }}><div className="modal editor-modal recipe-modal">
         <button className="modal-close" onClick={() => setEditing(null)}><X/></button><div className="eyebrow">{editing === 'new' ? 'NEW CRAFTING RECIPE' : 'EDIT CRAFTING RECIPE'}</div><h2>{editing === 'new' ? 'Add recipe' : 'Edit recipe'}</h2>
         <form onSubmit={save}>
@@ -223,7 +260,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
           {canViewHidden && <label className="recipe-hidden-toggle"><input type="checkbox" checked={draft.is_hidden === true} onChange={e => setDraftField('is_hidden', e.target.checked)}/> Mark this recipe as hidden <span>Only users with the “View hidden recipes” permission can see it.</span></label>}
           <label>Output quantity<input required type="number" min="1" step="1" value={draft.output_quantity} onChange={e => setDraftField('output_quantity', e.target.value)}/></label>
           <div className="ingredient-form-head"><strong>INGREDIENTS</strong><button type="button" className="small-btn" onClick={() => setDraftField('ingredients', [...draft.ingredients, { name: '', quantity: 1 }])}><Plus size={13}/> Add ingredient</button></div>
-          {draft.ingredients.map((item, i) => <div className="ingredient-form-row" key={i}><input aria-label="Ingredient name" value={item.name} onChange={e => setIngredient(i, 'name', e.target.value)} placeholder="Ingredient name"/><input aria-label="Ingredient quantity" type="number" min="0.001" step="any" value={item.quantity} onChange={e => setIngredient(i, 'quantity', e.target.value)}/><button type="button" className="danger-icon" disabled={draft.ingredients.length === 1} onClick={() => setDraftField('ingredients', draft.ingredients.filter((_, index) => index !== i))}><Trash2 size={15}/></button></div>)}
+          {draft.ingredients.map((item, i) => <div className="ingredient-form-row" key={i}><input aria-label="Ingredient name" value={item.name} onChange={e => setIngredient(i, 'name', e.target.value)} placeholder="Ingredient name"/><input aria-label="Ingredient quantity" type="number" min="1" step="1" value={item.quantity} onChange={e => setIngredient(i, 'quantity', e.target.value === '' ? '' : String(Math.max(1, Math.floor(Number(e.target.value) || 1))))}/><button type="button" className="danger-icon" disabled={draft.ingredients.length === 1} onClick={() => setDraftField('ingredients', draft.ingredients.filter((_, index) => index !== i))}><Trash2 size={15}/></button></div>)}
           <div className="modal-actions"><button type="button" className="outline-btn" onClick={() => setEditing(null)}>Cancel</button><button className="primary" disabled={saving}><Save size={15}/>{saving ? 'Saving...' : 'Save recipe'}</button></div>
         </form>
       </div></div>}
