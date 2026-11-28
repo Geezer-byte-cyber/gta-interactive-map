@@ -133,17 +133,53 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
           <div className="calculator-head"><Calculator size={17}/> WHAT ARE YOU MAKING?</div>
           {!recipes.length ? <div className="crafting-empty">No recipes are available yet.</div> : <>
             <label className="crafting-select-recipe">I want to make
-              <div className="crafting-recipe-search">
-                <Search size={17}/>
-                <input type="search" value={recipeSearch} placeholder="Search for an item to craft..." onFocus={() => setShowRecipeResults(true)} onChange={e => { setRecipeSearch(e.target.value); setShowRecipeResults(true); }} onKeyDown={e => { if (e.key === 'Escape') setShowRecipeResults(false); }}/>
-                {recipeSearch && <button type="button" onClick={() => { setRecipeSearch(''); setSelectedRecipeId(''); setShowRecipeResults(true); }}>Clear</button>}
+              <div className="crafting-recipe-picker">
+                <div className="crafting-recipe-search">
+                  <Search size={17}/>
+                  <input
+                    type="search"
+                    value={recipeSearch}
+                    placeholder="Start typing an item name..."
+                    autoComplete="off"
+                    onFocus={() => setShowRecipeResults(true)}
+                    onChange={e => {
+                      setRecipeSearch(e.target.value);
+                      setSelectedRecipeId('');
+                      setShowRecipeResults(true);
+                    }}
+                    onKeyDown={e => {
+                      if (e.key === 'Escape') setShowRecipeResults(false);
+                      if (e.key === 'Enter') {
+                        const match = recipes.find(recipe => recipe.name.toLowerCase().includes(recipeSearch.trim().toLowerCase()));
+                        if (match) {
+                          e.preventDefault();
+                          setSelectedRecipeId(match.id);
+                          setRecipeSearch(match.name);
+                          setShowRecipeResults(false);
+                          setExpandedLinks({});
+                        }
+                      }
+                    }}
+                  />
+                  {recipeSearch && <button type="button" onClick={() => { setRecipeSearch(''); setSelectedRecipeId(''); setShowRecipeResults(true); }}>Clear</button>}
+                </div>
+                {showRecipeResults && recipeSearch.trim() && <div className="crafting-recipe-results">
+                  {recipes.filter(recipe => recipe.name.toLowerCase().includes(recipeSearch.trim().toLowerCase())).slice(0, 10).map(recipe => <button
+                    type="button"
+                    key={recipe.id}
+                    onMouseDown={e => e.preventDefault()}
+                    onClick={() => {
+                      setSelectedRecipeId(recipe.id);
+                      setRecipeSearch(recipe.name);
+                      setShowRecipeResults(false);
+                      setExpandedLinks({});
+                    }}
+                  >
+                    <span>{recipe.name}</span><small>Select recipe</small>
+                  </button>)}
+                  {!recipes.some(recipe => recipe.name.toLowerCase().includes(recipeSearch.trim().toLowerCase())) && <p>No matching recipes found.</p>}
+                </div>}
               </div>
-              {showRecipeResults && <div className="crafting-recipe-results">
-                {recipes.filter(recipe => recipe.name.toLowerCase().includes(recipeSearch.trim().toLowerCase())).slice(0, 8).map(recipe => <button type="button" key={recipe.id} onClick={() => { setSelectedRecipeId(recipe.id); setRecipeSearch(recipe.name); setShowRecipeResults(false); setExpandedLinks({}); }}>
-                  <span>{recipe.name}</span><small>Recipe available</small>
-                </button>)}
-                {!recipes.some(recipe => recipe.name.toLowerCase().includes(recipeSearch.trim().toLowerCase())) && <p>No matching recipes found.</p>}
-              </div>}
             </label>
             <label className="desired-output">How many do you need?
               <input type="number" min="0.001" step="any" value={desired} onChange={e => setDesired(e.target.value)}/>
