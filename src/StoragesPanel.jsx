@@ -9,6 +9,7 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
   const [storages, setStorages] = useState([]);
   const [users, setUsers] = useState([]);
   const [accessByStorage, setAccessByStorage] = useState({});
+  const [capacityByStorage, setCapacityByStorage] = useState({});
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [draft, setDraft] = useState(emptyStorage());
   const [editing, setEditing] = useState(null);
@@ -36,7 +37,18 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
     const { data, error } = await supabase.from('storages').select('*').order('name');
     if (error) setNotice(error.message);
     else {
-      setStorages(readOnly && Array.isArray(allowedStorageIds) ? (data || []).filter(item => allowedStorageIds.includes(item.id)) : (data || []));
+      const visibleStorages = readOnly && Array.isArray(allowedStorageIds) ? (data || []).filter(item => allowedStorageIds.includes(item.id)) : (data || []);
+      setStorages(visibleStorages);
+      const storageIds = visibleStorages.map(item => item.id);
+      if (storageIds.length) {
+        const { data: inventoryRows, error: inventoryError } = await supabase.from('storage_items').select('storage_id,quantity,unit_weight').in('storage_id', storageIds);
+        if (inventoryError) setNotice(inventoryError.message);
+        else {
+          const usage = {};
+          (inventoryRows || []).forEach(row => { usage[row.storage_id] = (usage[row.storage_id] || 0) + Number(row.quantity) * Number(row.unit_weight); });
+          setCapacityByStorage(usage);
+        }
+      } else setCapacityByStorage({});
       if (isOwner) {
         const ids = (data || []).map(item => item.id);
         if (ids.length) {
@@ -209,7 +221,11 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
                     {canDelete && !readOnly && <button className="danger-icon" onClick={() => remove(storage)} title="Delete storage"><Trash2 size={15}/></button>}
                   </div>
                 </div>
-                <div className="recipe-output"><span>MAX CAPACITY</span><strong>{storage.capacity.toLocaleString()}</strong></div>
+                <div className="storage-card-capacity">
+                  <div><span>MAX CAPACITY</span><strong>{formatWeight(storage.capacity)}</strong></div>
+                  <div><span>WEIGHT IN USE</span><strong>{formatWeight(capacityByStorage[storage.id] || 0)}</strong></div>
+                  <div className="storage-card-capacity-bar"><span style={{width:`${Math.min(100, Math.max(0, (capacityByStorage[storage.id] || 0) / Number(storage.capacity) * 100))}%`}} /></div>
+                </div>
                 {storage.description && <p className="recipe-description">{storage.description}</p>}
                 <div className="calculator-head"><ShieldCheck size={15}/> ACCESS PINCODE</div>
                 <button type="button" className="outline-btn" style={{ width: '100%', justifyContent: 'space-between', letterSpacing: 3 }} onClick={e => { e.stopPropagation(); copyPin(storage); }} title="Copy pincode">
@@ -242,17 +258,17 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
               <input type="search" aria-label="Search storage items" placeholder="Search items by name..." value={itemSearch} onChange={e => setItemSearch(e.target.value)} />
               {itemSearch && <button type="button" className="storage-search-clear" onClick={() => setItemSearch('')}>Clear</button>}
             </div>
-            {!items.length ? <div className="crafting-empty">{readOnly ? 'This storage has no items yet.' : 'This storage is empty. Add the first item below.'}</div> : !filteredItems.length ? <div className="crafting-empty">No items match “{itemSearch}”.</div> : filteredItems.map(item => {
+            {!items.length ? <div className="crafting-empty">{readOnly ? 'This storage has no items yet.' : 'This storage is empty. Add the first item below.'}</div> : !filteredItems.length ? <div className="crafting-empty">No items match “{itemSearch}”.</div> : <div className="storage-items-grid">{filteredItems.map(item => {
               const row = rowActions[item.id] || { quantity: '1' };
-              return <div className="storage-item-row" key={item.id}>
-                <div className="storage-item-info"><strong>{item.name}</strong><span>{item.quantity.toLocaleString()} in stock · {formatWeight(item.unit_weight)} weight each · {formatWeight(item.quantity * item.unit_weight)} total weight</span></div>
-                <div className="storage-item-controls">
-                  {!readOnly && <><input aria-label={`Quantity for ${item.name}`} type="number" min="1" step="1" value={row.quantity} onChange={e => setRowActions(current => ({ ...current, [item.id]: { quantity: e.target.value } }))}/>
+              return <article className="storage-item-row" key={item.id}>
+                <div className="storage-item-info"><strong>{item.name}</strong><span>{item.quantity.toLocaleString()} in stock</span><span>{formatWeight(item.unit_weight)} weight each · {formatWeight(item.quantity * item.unit_weight)} total</span></div>
+                {!readOnly && <div className="storage-item-controls">
+                  <input aria-label={`Quantity for ${item.name}`} type="number" min="1" step="1" value={row.quantity} onChange={e => setRowActions(current => ({ ...current, [item.id]: { quantity: e.target.value } }))}/>
                   <button className="small-btn" disabled={itemBusy} onClick={() => submitMovement(item.name, 'add', row.quantity)}><Plus size={13}/> Add</button>
-                  <button className="small-btn" disabled={itemBusy} onClick={() => submitMovement(item.name, 'remove', row.quantity)}><Minus size={13}/> Remove</button></>}
-                </div>
-              </div>;
-            })}
+                  <button className="small-btn" disabled={itemBusy} onClick={() => submitMovement(item.name, 'remove', row.quantity)}><Minus size={13}/> Remove</button>
+                </div>}
+              </article>;
+            })}</div>}
             {!readOnly && <form className="storage-add-form" onSubmit={e => { e.preventDefault(); submitMovement(itemDraft.name, 'add', itemDraft.quantity, itemDraft.unitWeight); }}>
               <h4><Plus size={15}/> Add item</h4>
               <label>Item name<input required value={itemDraft.name} onChange={e => setItemDraft(current => ({ ...current, name: e.target.value }))} placeholder="e.g. Metal scraps"/></label>
