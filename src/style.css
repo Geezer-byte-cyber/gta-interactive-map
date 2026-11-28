@@ -1254,3 +1254,24 @@ button {
 .crafting-recipe-picker .crafting-recipe-results>button span{color:#f5eee8;font-size:13px}
 .crafting-recipe-picker .crafting-recipe-results>button small{color:#ffad66;font-size:10px}
 .crafting-recipe-picker .crafting-recipe-results>p{margin:0;padding:12px;color:#b99f8a;font-size:12px}
+
+
+/* Knox HQ order desk — catalogue picker and itemised totals */
+.order-catalogue-picker{position:relative;z-index:12;margin:14px 0}
+.order-catalogue-picker>label{display:grid;gap:7px;color:#ffad66;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.order-catalogue-picker>label input{width:100%;box-sizing:border-box;padding:12px 13px;background:#0c0907!important;border:1px solid #59391f!important;border-radius:5px;color:#f5eee8!important;font:inherit;font-size:12px;letter-spacing:normal;text-transform:none;outline:none}
+.order-catalogue-picker>label input:focus{border-color:#ff8a24!important;box-shadow:0 0 0 2px rgba(255,138,36,.12)}
+.order-catalogue-results{position:absolute;top:calc(100% + 5px);left:0;right:0;max-height:250px;overflow-y:auto;background:#130e0a;border:1px solid #ff8a24;border-radius:6px;box-shadow:0 14px 32px rgba(0,0,0,.7);z-index:30}
+.order-catalogue-results>button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:11px 13px;background:transparent;border:0;border-bottom:1px solid #342316;color:#f5eee8;text-align:left;cursor:pointer}
+.order-catalogue-results>button:hover{background:#2a1a0f;color:#ffbd86}
+.order-catalogue-results>button strong{color:#ffad66;white-space:nowrap}
+.order-catalogue-results>p{margin:0;padding:12px;color:#a98a72;font-size:11px}
+.order-catalogue-line{display:grid;grid-template-columns:minmax(0,1fr) 70px auto 28px;align-items:center;gap:9px;padding:10px 11px;margin:7px 0;background:#100c09;border:1px solid #49301e;border-radius:5px}
+.order-catalogue-line>span{display:grid;gap:4px;min-width:0;color:#f5eee8;font-size:12px;font-weight:700}
+.order-catalogue-line>span small{color:#a98a72;font-size:10px;font-weight:500}
+.order-catalogue-line>input{width:100%;box-sizing:border-box;text-align:center}
+.order-catalogue-line>strong{color:#ffad66;font-size:12px;white-space:nowrap}
+.order-catalogue-total{display:flex;justify-content:space-between;align-items:center;margin:13px 0;padding:13px 14px;background:#21160e;border:1px solid #ff8a24;border-radius:5px}
+.order-catalogue-total>span{color:#ffbd86;font-size:10px;font-weight:800;letter-spacing:.1em}
+.order-catalogue-total>strong{color:#fff;font-family:'Barlow Condensed',sans-serif;font-size:22px}
+@media(max-width:480px){.order-catalogue-line{grid-template-columns:minmax(0,1fr) 58px auto 24px;gap:6px;padding:8px}.order-catalogue-line>span{font-size:11px}.order-catalogue-line>strong{font-size:11px}}
