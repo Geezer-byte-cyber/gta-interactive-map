@@ -1223,3 +1223,24 @@ button {
 .crafting-linked-card .ingredient-list{margin-top:8px}
 .crafting-library{min-width:0}
 @media(max-width:600px){.crafting-calculator{padding:12px}.crafting-linked-card{margin-left:0!important}}
+
+
+/* Crafting searchable item picker and click-to-expand recipe tree */
+.crafting-recipe-search{display:flex;align-items:center;gap:10px;position:relative;padding:0 12px;background:#0c0907;border:1px solid #59391f;border-radius:5px;color:#ffad66}
+.crafting-recipe-search:focus-within{border-color:#ff8a24;box-shadow:0 0 0 2px rgba(255,138,36,.12)}
+.crafting-recipe-search>svg{flex:none}
+.crafting-recipe-search input{flex:1;min-width:0;padding:13px 0;background:transparent!important;border:0!important;outline:none!important;box-shadow:none!important;color:#fff;font:inherit}
+.crafting-recipe-search input::placeholder{color:#8e7d70}
+.crafting-recipe-search>button{padding:5px 8px;background:#24160d;border:1px solid #59391f;border-radius:4px;color:#ffad66;font-size:10px;cursor:pointer}
+.crafting-recipe-results{position:absolute;z-index:20;top:calc(100% + 5px);left:0;right:0;max-height:260px;overflow-y:auto;background:#130e0a;border:1px solid #75451f;border-radius:5px;box-shadow:0 12px 28px rgba(0,0,0,.55)}
+.crafting-recipe-results>button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;background:transparent;border:0;border-bottom:1px solid #342316;color:#f5eee8;text-align:left;cursor:pointer}
+.crafting-recipe-results>button:hover{background:#2a1a0f;color:#ffbd86}
+.crafting-recipe-results small{color:#a98a72;font-size:10px}
+.crafting-recipe-results p{padding:10px 13px;color:#a98a72;font-size:12px}
+.crafting-breakdown-hint{margin:0 0 12px;color:#a98a72;font-size:11px}
+.crafting-ingredient-link{padding:0;background:transparent;border:0;color:#ffbd86;font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:#9b5b2a;text-underline-offset:3px}
+.crafting-ingredient-link:hover{color:#fff}
+.crafting-ingredient-link>span{margin-left:6px;color:#d28b50;font-size:10px;text-decoration:none}
+.crafting-nested-recipe{flex-basis:100%;width:100%;margin-top:8px}
+.crafting-nested-recipe .crafting-linked-card{margin:0!important;border-color:#70421f;background:#1a110b}
+.crafting-linked-card>.ingredient-list>.ingredient-row{flex-wrap:wrap}
