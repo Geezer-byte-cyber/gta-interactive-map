@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
-import { Plus, X, Save, Trash2, Calculator, Search, ArrowLeft } from 'lucide-react';
+import { Plus, X, Save, Trash2, Calculator, Search, ArrowLeft, BookOpen } from 'lucide-react';
 
 const emptyRecipe = () => ({ name: '', description: '', output_name: '', output_quantity: 1, is_hidden: false, ingredients: [{ name: '', quantity: 1 }] });
 const numberText = value => Number.isInteger(value) ? String(value) : Number(value.toFixed(3)).toString();
@@ -12,13 +12,16 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState(emptyRecipe());
-  const [desired, setDesired] = useState({});
+  const [desired, setDesired] = useState('1');
+  const [selectedRecipeId, setSelectedRecipeId] = useState('');
   const [saving, setSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState('calculator');
 
   const canAdd = permissions.isOwner || permissions.canAdd;
   const canEdit = permissions.isOwner || permissions.canEdit;
   const canDelete = permissions.isOwner || permissions.canDelete;
   const canViewHidden = permissions.isOwner || permissions.canViewHidden;
+  const canViewLibrary = permissions.isOwner || permissions.canViewLibrary;
 
   const load = async () => {
     setLoading(true);
@@ -26,13 +29,41 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
     if (!canViewHidden) query = query.eq('is_hidden', false);
     const { data, error } = await query;
     if (error) setNotice(error.message);
-    else setRecipes(data || []);
+    else {
+      setRecipes(data || []);
+      setSelectedRecipeId(current => current && (data || []).some(r => r.id === current) ? current : ((data || [])[0]?.id || ''));
+    }
     setLoading(false);
   };
-
   useEffect(() => { load(); }, [canViewHidden]);
 
-  const visible = useMemo(() => recipes.filter(r => (canViewHidden || !r.is_hidden) &&
+  const selectedRecipe = recipes.find(r => r.id === selectedRecipeId);
+  const target = Math.max(0, Number(desired) || 0);
+  const totals = new Map();
+  const expansions = [];
+  const expandRecipe = (recipe, outputAmount, path = [], depth = 0) => {
+    if (!recipe || depth > 12 || path.includes(recipe.id)) return;
+    const multiplier = outputAmount / Number(recipe.output_quantity || 1);
+    const childRows = [];
+    (recipe.ingredients || []).forEach(ingredient => {
+      const amount = Number(ingredient.quantity) * multiplier;
+      const linked = recipes.find(r => r.id !== recipe.id &&
+        (r.output_name || r.name).trim().toLowerCase() === ingredient.name.trim().toLowerCase());
+      const safeLinked = linked && !path.includes(linked.id) && depth < 12 ? linked : null;
+      childRows.push({ name: ingredient.name, quantity: amount, linked: !!safeLinked });
+      if (safeLinked) {
+        expandRecipe(safeLinked, amount, [...path, recipe.id], depth + 1);
+      } else {
+        const key = ingredient.name.trim().toLowerCase();
+        const previous = totals.get(key);
+        totals.set(key, { name: previous?.name || ingredient.name, quantity: (previous?.quantity || 0) + amount });
+      }
+    });
+    expansions.push({ recipe, outputAmount, childRows, depth });
+  };
+  if (selectedRecipe && target > 0) expandRecipe(selectedRecipe, target);
+  const visibleRecipes = useMemo(() => recipes.filter(r =>
+    (canViewHidden || !r.is_hidden) &&
     `${r.name} ${r.output_name} ${r.description} ${(r.ingredients || []).map(i => i.name).join(' ')}`.toLowerCase().includes(search.toLowerCase())
   ), [recipes, search, canViewHidden]);
 
@@ -62,7 +93,6 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
     if (result.error) { setNotice(result.error.message); return; }
     setEditing(null); setNotice('Recipe saved.'); await load();
   };
-
   const remove = async recipe => {
     if (!canDelete || !window.confirm(`Delete recipe "${recipe.name}"?`)) return;
     const { error } = await supabase.from('crafting_recipes').delete().eq('id', recipe.id);
@@ -72,34 +102,64 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
   return (
     <div className="crafting-page">
       <div className="crafting-heading">
-        <div><div className="eyebrow">THE KNOX MAP • WORKSHOP</div><h2>Crafting recipes</h2><p>Build a recipe library and calculate the exact ingredients you need.</p></div>
+        <div><div className="eyebrow">KNOX HQ • WORKSHOP</div><h2>Crafting</h2><p>Choose what you're making and calculate exactly what you need.</p></div>
         <button className="outline-btn" onClick={onClose}><ArrowLeft size={15}/> Back</button>
       </div>
-      <div className="crafting-toolbar">
-        <label className="search"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search recipes, outputs or ingredients..."/></label>
-        {canAdd && <button className="add-btn" onClick={openNew}><Plus size={16}/> Add recipe</button>}
+      <div className="crafting-tabs">
+        <button className={activeTab === 'calculator' ? 'active' : ''} onClick={() => setActiveTab('calculator')}><Calculator size={15}/> Crafting calculator</button>
+        {canViewLibrary && <button className={activeTab === 'library' ? 'active' : ''} onClick={() => setActiveTab('library')}><BookOpen size={15}/> Recipe library</button>}
       </div>
       {notice && <div className="crafting-notice">{notice}<button onClick={() => setNotice('')}><X size={14}/></button></div>}
-      {loading ? <p>Loading recipes...</p> : !visible.length ? <div className="crafting-empty">{recipes.length ? 'No recipes match your search.' : 'No crafting recipes have been added yet.'}</div> : (
-        <div className="recipe-grid">
-          {visible.map(recipe => {
-            const target = Math.max(1, Number(desired[recipe.id] ?? recipe.output_quantity));
-            const multiplier = target / recipe.output_quantity;
-            return <article className="recipe-card" key={recipe.id}>
+      {loading ? <p>Loading crafting data...</p> : activeTab === 'calculator' ? (
+        <section className="crafting-calculator">
+          <div className="calculator-head"><Calculator size={17}/> WHAT ARE YOU MAKING?</div>
+          {!recipes.length ? <div className="crafting-empty">No recipes are available yet.</div> : <>
+            <label className="crafting-select-recipe">I want to make
+              <select value={selectedRecipeId} onChange={e => setSelectedRecipeId(e.target.value)}>
+                {recipes.map(recipe => <option key={recipe.id} value={recipe.id}>{recipe.name}</option>)}
+              </select>
+            </label>
+            <label className="desired-output">How many do you need?
+              <input type="number" min="0.001" step="any" value={desired} onChange={e => setDesired(e.target.value)}/>
+            </label>
+            {selectedRecipe && target > 0 && <>
+              <div className="recipe-output"><span>YOUR TARGET</span><strong>{numberText(target)} × {selectedRecipe.name}</strong></div>
+              <div className="ingredient-list crafting-total-list">
+                <div className="ingredient-title">TOTAL RAW MATERIALS REQUIRED</div>
+                {[...totals.values()].map(item => <div className="ingredient-row" key={item.name}><span>{item.name}</span><strong>{numberText(item.quantity)}</strong></div>)}
+                {!totals.size && <p>No raw materials are listed for this recipe.</p>}
+              </div>
+              {expansions.length > 1 && <div className="crafting-linked-recipes">
+                <h3>LINKED RECIPES & CRAFTING BREAKDOWN</h3>
+                {expansions.map((entry, index) => <article className="crafting-linked-card" key={entry.recipe.id + '-' + index} style={{marginLeft: Math.min(entry.depth, 4) * 12}}>
+                  <div className="eyebrow">{entry.depth === 0 ? 'MAIN RECIPE' : 'LINKED RECIPE'}</div>
+                  <strong>{numberText(entry.outputAmount)} × {entry.recipe.name}</strong>
+                  <div className="ingredient-list">{entry.childRows.map((item, i) => <div className="ingredient-row" key={i}><span>{item.name}{item.linked ? ' · recipe expanded below' : ''}</span><strong>{numberText(item.quantity)}</strong></div>)}</div>
+                </article>)}
+              </div>}
+            </>}
+          </>}
+        </section>
+      ) : (
+        <section className="crafting-library">
+          <div className="crafting-toolbar">
+            <label className="search"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search recipes, outputs or ingredients..."/></label>
+            {canAdd && <button className="add-btn" onClick={openNew}><Plus size={16}/> Add recipe</button>}
+          </div>
+          {!visibleRecipes.length ? <div className="crafting-empty">No recipes match your search.</div> : <div className="recipe-grid">
+            {visibleRecipes.map(recipe => <article className="recipe-card" key={recipe.id}>
               <div className="recipe-card-head"><div><div className="eyebrow">{recipe.is_hidden ? 'HIDDEN RECIPE' : 'RECIPE'}</div><h3>{recipe.name}</h3></div><div className="recipe-actions">{canEdit && <button className="outline-btn" onClick={() => openEdit(recipe)}>Edit</button>}{canDelete && <button className="danger-icon" onClick={() => remove(recipe)} title="Delete recipe"><Trash2 size={15}/></button>}</div></div>
               {recipe.description && <p className="recipe-description">{recipe.description}</p>}
               <div className="recipe-output"><span>MAKES</span><strong>{recipe.output_quantity} × {recipe.output_name}</strong></div>
-              <div className="calculator-head"><Calculator size={15}/> OUTPUT CALCULATOR</div>
-              <label className="desired-output">I want to make <input type="number" min="1" step="1" value={target} onChange={e => setDesired(v => ({ ...v, [recipe.id]: e.target.value }))}/> {recipe.output_name}</label>
-              <div className="ingredient-list"><div className="ingredient-title">YOU WILL NEED</div>{(recipe.ingredients || []).map((item, i) => <div className="ingredient-row" key={i}><span>{item.name}</span><strong>{numberText(item.quantity * multiplier)}</strong></div>)}</div>
-            </article>;
-          })}
-        </div>
+              <div className="ingredient-list"><div className="ingredient-title">INGREDIENTS</div>{(recipe.ingredients || []).map((item, i) => <div className="ingredient-row" key={i}><span>{item.name}</span><strong>{numberText(item.quantity)}</strong></div>)}</div>
+            </article>)}
+          </div>}
+        </section>
       )}
       {editing !== null && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setEditing(null); }}><div className="modal editor-modal recipe-modal">
         <button className="modal-close" onClick={() => setEditing(null)}><X/></button><div className="eyebrow">{editing === 'new' ? 'NEW CRAFTING RECIPE' : 'EDIT CRAFTING RECIPE'}</div><h2>{editing === 'new' ? 'Add recipe' : 'Edit recipe'}</h2>
         <form onSubmit={save}>
-          <label>Item crafted<input required maxLength="100" value={draft.name} onChange={e => { setDraftField('name', e.target.value); setDraftField('output_name', e.target.value); }} placeholder="e.g. Radio Booster"/></label>
+          <label>Item crafted<input required maxLength="100" value={draft.name} onChange={e => { setDraftField('name', e.target.value); setDraftField('output_name', e.target.value); }} placeholder="e.g. Armour"/></label>
           <label>Description / notes<textarea rows="2" value={draft.description} onChange={e => setDraftField('description', e.target.value)} placeholder="Optional crafting notes..."/></label>
           {canViewHidden && <label className="recipe-hidden-toggle"><input type="checkbox" checked={draft.is_hidden === true} onChange={e => setDraftField('is_hidden', e.target.checked)}/> Mark this recipe as hidden <span>Only users with the “View hidden recipes” permission can see it.</span></label>}
           <label>Output quantity<input required type="number" min="1" step="1" value={draft.output_quantity} onChange={e => setDraftField('output_quantity', e.target.value)}/></label>
