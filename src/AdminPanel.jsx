@@ -134,7 +134,7 @@ export default function AdminPanel({ onClose, onPreview }) {
     }
 
     setAccountMarker(selectedUser.account_type || 'knox');
-    setModuleAccess(selectedUser.moduleAccess || { can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false });
+    setModuleAccess(selectedUser.moduleAccess || { can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_recipe_library: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false });
     setCataloguePermissions(catalogueCategories.map(category => {
       const existing = selectedUser.cataloguePermissions?.find(p => p.categoryId === category.id);
       return { categoryId: category.id, categoryName: category.name, canView: existing?.canView === true, canAdd: existing?.canAdd === true, canEdit: existing?.canEdit === true, canDelete: existing?.canDelete === true };
