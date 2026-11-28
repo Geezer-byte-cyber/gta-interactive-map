@@ -1275,3 +1275,29 @@ button {
 .order-catalogue-total>span{color:#ffbd86;font-size:10px;font-weight:800;letter-spacing:.1em}
 .order-catalogue-total>strong{color:#fff;font-family:'Barlow Condensed',sans-serif;font-size:22px}
 @media(max-width:480px){.order-catalogue-line{grid-template-columns:minmax(0,1fr) 58px auto 24px;gap:6px;padding:8px}.order-catalogue-line>span{font-size:11px}.order-catalogue-line>strong{font-size:11px}}
+
+
+/* Larger, more comfortable order creation dialog */
+.orders-page .modal.recipe-modal{width:min(860px,calc(100vw - 40px));max-width:860px;max-height:calc(100vh - 48px);overflow-y:auto;padding:30px 34px;box-sizing:border-box}
+.orders-page .modal.recipe-modal h2{font-size:30px;margin:7px 0 22px}
+.orders-page .modal.recipe-modal form{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+.orders-page .modal.recipe-modal form>label{display:grid;gap:8px;font-size:11px;color:#ffad66;font-weight:800;letter-spacing:.04em}
+.orders-page .modal.recipe-modal form>label:nth-child(3),
+.orders-page .modal.recipe-modal .order-catalogue-picker,
+.orders-page .modal.recipe-modal .ingredient-form-head,
+.orders-page .modal.recipe-modal .order-catalogue-line,
+.orders-page .modal.recipe-modal .order-catalogue-total,
+.orders-page .modal.recipe-modal .modal-actions{grid-column:1/-1}
+.orders-page .modal.recipe-modal form>label input,
+.orders-page .modal.recipe-modal form>label select,
+.orders-page .modal.recipe-modal form>label textarea{width:100%;box-sizing:border-box;padding:13px 14px;font-size:13px}
+.orders-page .modal.recipe-modal form>label textarea{min-height:92px;resize:vertical}
+.orders-page .modal.recipe-modal .order-catalogue-picker>label input{padding:14px 15px;font-size:13px}
+.orders-page .modal.recipe-modal .order-catalogue-line{padding:13px 15px;min-height:54px}
+.orders-page .modal.recipe-modal .order-catalogue-total{padding:16px 18px}
+.orders-page .modal.recipe-modal .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+@media(max-width:640px){
+ .orders-page .modal.recipe-modal{width:calc(100vw - 20px);max-height:calc(100vh - 20px);padding:23px 18px}
+ .orders-page .modal.recipe-modal form{grid-template-columns:1fr;gap:13px}
+ .orders-page .modal.recipe-modal form>*{grid-column:1/-1}
+}
