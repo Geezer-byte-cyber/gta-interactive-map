@@ -1301,3 +1301,20 @@ button {
  .orders-page .modal.recipe-modal form{grid-template-columns:1fr;gap:13px}
  .orders-page .modal.recipe-modal form>*{grid-column:1/-1}
 }
+
+
+/* Green visual identity for the We Buy catalogue category */
+.catalogue-chip-buy{border-color:#286b42;color:#9be4ad;background:#102219}
+.catalogue-chip-buy:hover,.catalogue-chip-buy.active{background:#163b25;border-color:#55c878;color:#b8f3c5;box-shadow:0 0 0 1px rgba(85,200,120,.12)}
+.catalogue-buy-label{color:#8fe0a5!important}
+.catalogue-buy-price{background:#10291b;border-color:#347b4b}
+.catalogue-buy-price span{color:#91e3a6}
+.catalogue-buy-price strong{color:#c2f4ce}
+.order-catalogue-results>button.order-catalogue-buy{background:#102219;border-bottom-color:#28583a}
+.order-catalogue-results>button.order-catalogue-buy:hover{background:#173b26;color:#c2f4ce}
+.order-catalogue-results>button.order-catalogue-buy strong{color:#91e3a6}
+.order-catalogue-results>button>span{display:grid;gap:4px}
+.order-catalogue-results>button>span small{color:#a98a72;font-size:9px;font-weight:600}
+.order-catalogue-results>button.order-catalogue-buy>span small{color:#91e3a6}
+.order-catalogue-line .order-catalogue-line-buy{color:#b8f3c5}
+.order-catalogue-line .order-catalogue-line-buy small{color:#91e3a6}
