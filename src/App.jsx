@@ -244,7 +244,7 @@ function App() {
             .select('category_id, can_add, can_edit, can_delete')
             .eq('user_id', session.user.id),
           supabase.from('user_module_permissions')
-            .select('can_view_map, can_view_crafting, can_add_recipes, can_edit_recipes, can_delete_recipes, can_view_hidden_recipes, can_view_orders, can_create_orders, can_edit_orders, can_delete_orders, can_manage_customers, can_view_own_orders, can_view_catalogue, can_view_storages, can_add_storages, can_edit_storages, can_delete_storages')
+            .select('can_view_map, can_view_crafting, can_add_recipes, can_edit_recipes, can_delete_recipes, can_view_hidden_recipes, can_view_recipe_library, can_view_orders, can_create_orders, can_edit_orders, can_delete_orders, can_manage_customers, can_view_own_orders, can_view_catalogue, can_view_storages, can_add_storages, can_edit_storages, can_delete_storages')
             .eq('user_id', session.user.id).maybeSingle()
         ]);
 
@@ -261,7 +261,7 @@ function App() {
         return;
       }
 
-      const access = moduleData || { can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false, can_view_catalogue: false, can_view_storages: false, can_add_storages: false, can_edit_storages: false, can_delete_storages: false };
+      const access = moduleData || { can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_recipe_library: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false, can_view_catalogue: false, can_view_storages: false, can_add_storages: false, can_edit_storages: false, can_delete_storages: false };
       setModuleAccess(access);
       const mapAllowed = profileData.role === 'owner' || access.can_view_map === true;
       const allowedSections = {
@@ -893,7 +893,7 @@ function App() {
       {activeSection === 'catalogue' && hasCatalogueAccess ? (
         <CataloguePanel isOwner={isOwner} previewReadOnly={isPreview} previewCategories={previewUser?.cataloguePermissions} onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasCraftingAccess ? 'crafting' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : '')))} />
       ) : activeSection === 'crafting' && hasCraftingAccess ? (
-        <CraftingPanel permissions={{ isOwner, canAdd: (!isPreview && effectiveModuleAccess?.can_add_recipes), canEdit: (!isPreview && effectiveModuleAccess?.can_edit_recipes), canDelete: (!isPreview && effectiveModuleAccess?.can_delete_recipes), canViewHidden: effectiveModuleAccess?.can_view_hidden_recipes }} onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : ''))} />
+        <CraftingPanel permissions={{ isOwner, canAdd: (!isPreview && effectiveModuleAccess?.can_add_recipes), canEdit: (!isPreview && effectiveModuleAccess?.can_edit_recipes), canDelete: (!isPreview && effectiveModuleAccess?.can_delete_recipes), canViewHidden: effectiveModuleAccess?.can_view_hidden_recipes, canViewLibrary: effectiveModuleAccess?.can_view_recipe_library }} onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : ''))} />
       ) : activeSection === 'storages' && hasStoragesAccess ? (
         <StoragesPanel isOwner={isOwner} accountType={effectiveProfile?.account_type} permissions={{ canAdd: (!isPreview && effectiveModuleAccess?.can_add_storages), canEdit: (!isPreview && effectiveModuleAccess?.can_edit_storages), canDelete: (!isPreview && effectiveModuleAccess?.can_delete_storages) }} readOnly={isPreview} allowedStorageIds={previewUser?.storageIds || []} onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasCraftingAccess ? 'crafting' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : (hasCatalogueAccess ? 'catalogue' : ''))))} />
       ) : activeSection === 'orders' && (hasOrdersAccess || hasOwnOrdersAccess) ? (
