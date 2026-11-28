@@ -3,6 +3,7 @@ import { supabase } from './supabase';
 import { Plus, X, Save, Trash2, Pencil, ArrowLeft, Search, Package, Tag } from 'lucide-react';
 
 const blank = { name: '', description: '', price: '0.00', image_url: '', category_id: '' };
+const isWeBuyCategory = name => String(name || '').trim().toLowerCase() === 'we buy';
 const money = value => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 }).format(Number(value || 0));
 
 export default function CataloguePanel({ isOwner, onClose, previewReadOnly = false, previewCategories = null }) {
@@ -102,16 +103,16 @@ export default function CataloguePanel({ isOwner, onClose, previewReadOnly = fal
     </div>
     <div className="catalogue-category-tabs">
       <button className={selectedCategory==='all'?'catalogue-chip active':'catalogue-chip'} onClick={()=>setSelectedCategory('all')}>All items</button>
-      {visibleCategories.map(c=><button key={c.id} className={selectedCategory===c.id?'catalogue-chip active':'catalogue-chip'} onClick={()=>setSelectedCategory(c.id)}>{c.name}</button>)}
+      {visibleCategories.map(c=><button key={c.id} className={`catalogue-chip${selectedCategory===c.id?' active':''}${isWeBuyCategory(c.name)?' catalogue-chip-buy':''}`} onClick={()=>setSelectedCategory(c.id)}>{c.name}</button>)}
     </div>
     {isOwner && !previewReadOnly && visibleCategories.length>0 && <details className="catalogue-category-manager"><summary><Tag size={14}/> Manage categories <span>{categories.length} categories</span></summary><div>{visibleCategories.map(c=><div key={c.id}><strong>{c.name}</strong><span><button className="outline-btn" onClick={()=>renameCategory(c)}><Pencil size={12}/> Rename</button><button className="danger-icon" onClick={()=>deleteCategory(c)} title="Delete category"><Trash2 size={13}/></button></span></div>)}</div></details>}
     {notice && <div className="crafting-notice">{notice}<button onClick={()=>setNotice('')}><X size={14}/></button></div>}
     {loading ? <div className="crafting-empty">Loading catalogue...</div> : visibleItems.length ? <div className="recipe-grid catalogue-grid">
       {visibleItems.map(item=><article className="recipe-card catalogue-card" key={item.id}>
         <div className="catalogue-item-image">{item.image_url ? <img src={item.image_url} alt={item.name}/> : <div><Package size={30}/><span>KNOX HQ</span></div>}</div>
-        <div className="recipe-card-head"><div><div className="eyebrow">{visibleCategories.find(c=>c.id===item.category_id)?.name || 'CATALOGUE ITEM'}</div><h3>{item.name}</h3></div><div className="recipe-actions">{canEdit(item.category_id)&&<button className="outline-btn" onClick={()=>openEdit(item)}>Edit</button>}{canDelete(item.category_id)&&<button className="danger-icon" onClick={()=>remove(item)} title="Delete item"><Trash2 size={14}/></button>}</div></div>
+        <div className="recipe-card-head"><div><div className={`eyebrow${isWeBuyCategory(visibleCategories.find(c=>c.id===item.category_id)?.name)?' catalogue-buy-label':''}`}>{visibleCategories.find(c=>c.id===item.category_id)?.name || 'CATALOGUE ITEM'}</div><h3>{item.name}</h3></div><div className="recipe-actions">{canEdit(item.category_id)&&<button className="outline-btn" onClick={()=>openEdit(item)}>Edit</button>}{canDelete(item.category_id)&&<button className="danger-icon" onClick={()=>remove(item)} title="Delete item"><Trash2 size={14}/></button>}</div></div>
         {item.description && <p className="recipe-description">{item.description}</p>}
-        <div className="catalogue-price-row"><span>PRICE</span><strong>{money(item.price)}</strong></div>
+        <div className={`catalogue-price-row${isWeBuyCategory(visibleCategories.find(c=>c.id===item.category_id)?.name)?' catalogue-buy-price':''}`}><span>PRICE</span><strong>{money(item.price)}</strong></div>
       </article>)}
     </div> : <div className="crafting-empty">{items.length ? 'No catalogue items match your search or category.' : 'No catalogue items have been added yet.'}</div>}
     {visibleCategories.filter(c=>canAdd(c.id) && (selectedCategory==='all' || selectedCategory===c.id)).map(c=><button key={c.id} className="primary catalogue-add" onClick={()=>openNew(c.id)}><Plus size={15}/> Add item to {c.name}</button>)}
