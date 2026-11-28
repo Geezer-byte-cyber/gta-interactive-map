@@ -162,7 +162,7 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
     }
   };
 
-  const submitMovement = async (name, action, quantity, unitWeight = null) => {
+  const submitMovement = async (name, action, quantity, unitWeight = null, isBoxed = false) => {
     if (!selectedStorage) return;
     const count = Number(quantity);
     if (!name.trim() || !Number.isInteger(count) || count < 1) {
@@ -180,7 +180,7 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
       p_action: action,
       p_quantity: count,
       p_unit_weight: unitWeight === null || unitWeight === '' ? null : Number(unitWeight),
-      p_is_boxed: action === 'add' && itemDraft.isBoxed === true
+      p_is_boxed: isBoxed === true
     });
     setItemBusy(false);
     if (error) setNotice(error.message);
@@ -276,8 +276,8 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
                 <div className="storage-item-info"><strong>{item.name}</strong><span>{item.quantity.toLocaleString()} in stock</span><span>{item.is_boxed ? 'BOXED · 0 weight' : formatWeight(item.unit_weight) + ' weight each · ' + formatWeight(item.quantity * item.unit_weight) + ' total'}</span></div>
                 {!readOnly && <div className="storage-item-controls">
                   <input aria-label={`Quantity for ${item.name}`} type="number" min="1" step="1" value={row.quantity} onChange={e => setRowActions(current => ({ ...current, [item.id]: { quantity: e.target.value } }))}/>
-                  <button className="small-btn" disabled={itemBusy} onClick={() => submitMovement(item.name, 'add', row.quantity)}><Plus size={13}/> Add</button>
-                  <button className="small-btn" disabled={itemBusy} onClick={() => submitMovement(item.name, 'remove', row.quantity)}><Minus size={13}/> Remove</button>
+                  <button className="small-btn" disabled={itemBusy} onClick={() => submitMovement(item.name, 'add', row.quantity, item.unit_weight, item.is_boxed)}><Plus size={13}/> Add</button>
+                  <button className="small-btn" disabled={itemBusy} onClick={() => submitMovement(item.name, 'remove', row.quantity, null, item.is_boxed)}><Minus size={13}/> Remove</button>
                 </div>}
               </article>;
             })}</div>}
