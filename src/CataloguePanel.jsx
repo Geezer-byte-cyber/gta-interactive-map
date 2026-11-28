@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 import { Plus, X, Save, Trash2, Pencil, ArrowLeft, Search, Package, Tag } from 'lucide-react';
 
 const blank = { name: '', description: '', price: '0.00', image_url: '', category_id: '' };
-const money = value => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(Number(value || 0));
+const money = value => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 }).format(Number(value || 0));
 
 export default function CataloguePanel({ isOwner, onClose, previewReadOnly = false, previewCategories = null }) {
   const [categories, setCategories] = useState([]);
@@ -49,12 +49,12 @@ export default function CataloguePanel({ isOwner, onClose, previewReadOnly = fal
   const openNew = categoryId => { setEditing('new'); setDraft({ ...blank, category_id: categoryId || categories.find(c => canAdd(c.id))?.id || '' }); };
   const openEdit = async item => {
     setEditing(item.id);
-    setDraft({ name:item.name, description:item.description || '', price:String(item.price ?? 0), image_url:item.image_url || '', category_id:item.category_id });
+    setDraft({ name:item.name, description:item.description || '', price:String(Math.round(Number(item.price ?? 0))), image_url:item.image_url || '', category_id:item.category_id });
   };
   const save = async e => {
     e.preventDefault();
-    if (!draft.name.trim() || !draft.category_id || !Number.isFinite(Number(draft.price)) || Number(draft.price) < 0) {
-      setNotice('Enter an item name, category and valid non-negative price.'); return;
+    if (!draft.name.trim() || !draft.category_id || !Number.isFinite(Number(draft.price)) || Number(draft.price) < 0 || !Number.isInteger(Number(draft.price))) {
+      setNotice('Enter an item name, category and a whole-number price (no decimals).'); return;
     }
     setBusy(true); setNotice('');
     const payload = { name:draft.name.trim(), description:draft.description, price:Number(draft.price), image_url:draft.image_url.trim(), category_id:draft.category_id };
@@ -130,7 +130,7 @@ export default function CataloguePanel({ isOwner, onClose, previewReadOnly = fal
       <form onSubmit={save}>
         <label>Item name<input required maxLength="120" value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})} placeholder="e.g. Vehicle import"/></label>
         <label>Category<select required value={draft.category_id} onChange={e=>setDraft({...draft,category_id:e.target.value})}>{categories.filter(c=>canAdd(c.id)||c.id===draft.category_id).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        <label>Price (£)<input required type="number" min="0" step="0.01" value={draft.price} onChange={e=>setDraft({...draft,price:e.target.value})}/></label>
+        <label>Price (£)<input required type="number" min="0" step="1" value={draft.price} onChange={e=>setDraft({...draft,price:e.target.value})}/></label>
         <label>Description<textarea rows="3" value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})} placeholder="Optional item details..."/></label>
         <label>Image URL (optional)<input value={draft.image_url} onChange={e=>setDraft({...draft,image_url:e.target.value})} placeholder="https://..."/></label>
         <div className="modal-actions"><button type="button" className="outline-btn" onClick={()=>setEditing(null)}>Cancel</button><button className="primary" disabled={busy}><Save size={15}/>{busy?'Saving...':'Save item'}</button></div>
