@@ -1203,3 +1203,23 @@ button {
 .storage-boxed-check{display:flex!important;align-items:center;gap:9px;padding:9px 10px;background:#1b140e;border:1px solid #59391f;border-radius:5px;color:#ffbd86!important;font-size:11px!important;cursor:pointer}
 .storage-boxed-check input{width:16px!important;height:16px;accent-color:#ff8a24;flex:none}
 .storage-add-form-top input:disabled{opacity:.65;color:#ffad66}
+
+
+/* Crafting calculator and gated recipe library */
+.crafting-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px;border-bottom:1px solid #49301e;padding-bottom:10px}
+.crafting-tabs button{display:inline-flex;align-items:center;gap:8px;padding:10px 13px;background:#17110d;border:1px solid #59391f;border-radius:5px;color:#c9b5a4;font-size:12px;font-weight:700;cursor:pointer}
+.crafting-tabs button.active,.crafting-tabs button:hover{background:#382517;border-color:#ff8a24;color:#ffbd86}
+.crafting-calculator{max-width:850px;margin:0 auto;background:#130e0a;border:1px solid #59391f;border-radius:8px;padding:18px}
+.crafting-calculator>.calculator-head{margin-bottom:18px;color:#ffad66}
+.crafting-select-recipe,.crafting-calculator>.desired-output{display:flex;flex-direction:column;gap:8px;margin:14px 0;color:#d7c5b5;font-size:12px;font-weight:700}
+.crafting-select-recipe select,.crafting-calculator>.desired-output input{width:100%;box-sizing:border-box;padding:12px;background:#0c0907;border:1px solid #59391f;border-radius:5px;color:#fff;font:inherit}
+.crafting-total-list{margin-top:20px}
+.crafting-total-list>.ingredient-title{color:#ffad66}
+.crafting-linked-recipes{margin-top:24px}
+.crafting-linked-recipes h3{color:#ffad66;font-size:12px;letter-spacing:1px;margin-bottom:12px}
+.crafting-linked-card{margin:10px 0;padding:13px;background:#100c09;border:1px solid #49301e;border-radius:6px}
+.crafting-linked-card>.eyebrow{margin-bottom:6px}
+.crafting-linked-card>strong{display:block;color:#fff;margin-bottom:10px}
+.crafting-linked-card .ingredient-list{margin-top:8px}
+.crafting-library{min-width:0}
+@media(max-width:600px){.crafting-calculator{padding:12px}.crafting-linked-card{margin-left:0!important}}
