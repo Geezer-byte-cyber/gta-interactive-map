@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 import { Plus, X, Save, Trash2, ArrowLeft, Copy, ShieldCheck, Package, History, Minus, RefreshCw, Search } from 'lucide-react';
 
 const emptyStorage = () => ({ name: '', type: 'container', capacity: '', pincode: '', description: '' });
-const emptyItem = () => ({ name: '', quantity: '1', unitWeight: '' });
+const emptyItem = () => ({ name: '', quantity: '1', unitWeight: '', isBoxed: false });
 
 export default function StoragesPanel({ isOwner, permissions = {}, accountType, onClose, readOnly = false, allowedStorageIds = null }) {
   const [storages, setStorages] = useState([]);
@@ -179,7 +179,8 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
       p_item_name: name.trim(),
       p_action: action,
       p_quantity: count,
-      p_unit_weight: unitWeight === null || unitWeight === '' ? null : Number(unitWeight)
+      p_unit_weight: unitWeight === null || unitWeight === '' ? null : Number(unitWeight),
+      p_is_boxed: action === 'add' && itemDraft.isBoxed === true
     });
     setItemBusy(false);
     if (error) setNotice(error.message);
@@ -253,6 +254,17 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
         <div className="storage-inventory-layout">
           <section className="storage-inventory-panel">
             <div className="storage-panel-title"><h3><Package size={17}/> Items in storage</h3><button className="outline-btn" onClick={() => loadInventory(selectedStorage)}><RefreshCw size={13}/> Refresh</button></div>
+            {!readOnly && <form className="storage-add-form storage-add-form-top" onSubmit={e => { e.preventDefault(); submitMovement(itemDraft.name, 'add', itemDraft.quantity, itemDraft.unitWeight); }}>
+              <h4><Plus size={15}/> Add new item</h4>
+              <label>Item name<input required value={itemDraft.name} onChange={e => setItemDraft(current => ({ ...current, name: e.target.value }))} placeholder="e.g. Metal scraps"/></label>
+              <div className="storage-add-fields">
+                <label>Quantity<input required type="number" min="1" step="1" value={itemDraft.quantity} onChange={e => setItemDraft(current => ({ ...current, quantity: e.target.value }))}/></label>
+                <label>Weight per item<input required type="number" min="0" step="1" disabled={itemDraft.isBoxed} value={itemDraft.isBoxed ? '0' : itemDraft.unitWeight} onChange={e => setItemDraft(current => ({ ...current, unitWeight: e.target.value }))} placeholder="e.g. 2"/></label>
+              </div>
+              <label className="storage-boxed-check"><input type="checkbox" checked={itemDraft.isBoxed} onChange={e => setItemDraft(current => ({ ...current, isBoxed: e.target.checked, unitWeight: e.target.checked ? '0' : '' }))}/> <span>Is this item in a box?</span></label>
+              <p className="storage-form-hint">Boxed items have zero weight and do not use storage capacity. Existing item names keep their original weight and boxed status when quantities are combined.</p>
+              <button className="primary" disabled={itemBusy}><Plus size={14}/>{itemBusy ? 'Saving...' : 'Add to storage'}</button>
+            </form>}
             <div className="storage-item-search">
               <Search size={16} aria-hidden="true"/>
               <input type="search" aria-label="Search storage items" placeholder="Search items by name..." value={itemSearch} onChange={e => setItemSearch(e.target.value)} />
@@ -261,7 +273,7 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
             {!items.length ? <div className="crafting-empty">{readOnly ? 'This storage has no items yet.' : 'This storage is empty. Add the first item below.'}</div> : !filteredItems.length ? <div className="crafting-empty">No items match “{itemSearch}”.</div> : <div className="storage-items-grid">{filteredItems.map(item => {
               const row = rowActions[item.id] || { quantity: '1' };
               return <article className="storage-item-row" key={item.id}>
-                <div className="storage-item-info"><strong>{item.name}</strong><span>{item.quantity.toLocaleString()} in stock</span><span>{formatWeight(item.unit_weight)} weight each · {formatWeight(item.quantity * item.unit_weight)} total</span></div>
+                <div className="storage-item-info"><strong>{item.name}</strong><span>{item.quantity.toLocaleString()} in stock</span><span>{item.is_boxed ? 'BOXED · 0 weight' : formatWeight(item.unit_weight) + ' weight each · ' + formatWeight(item.quantity * item.unit_weight) + ' total'}</span></div>
                 {!readOnly && <div className="storage-item-controls">
                   <input aria-label={`Quantity for ${item.name}`} type="number" min="1" step="1" value={row.quantity} onChange={e => setRowActions(current => ({ ...current, [item.id]: { quantity: e.target.value } }))}/>
                   <button className="small-btn" disabled={itemBusy} onClick={() => submitMovement(item.name, 'add', row.quantity)}><Plus size={13}/> Add</button>
@@ -269,16 +281,7 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
                 </div>}
               </article>;
             })}</div>}
-            {!readOnly && <form className="storage-add-form" onSubmit={e => { e.preventDefault(); submitMovement(itemDraft.name, 'add', itemDraft.quantity, itemDraft.unitWeight); }}>
-              <h4><Plus size={15}/> Add item</h4>
-              <label>Item name<input required value={itemDraft.name} onChange={e => setItemDraft(current => ({ ...current, name: e.target.value }))} placeholder="e.g. Metal scraps"/></label>
-              <div className="storage-add-fields">
-                <label>Quantity<input required type="number" min="1" step="1" value={itemDraft.quantity} onChange={e => setItemDraft(current => ({ ...current, quantity: e.target.value }))}/></label>
-                <label>Weight per item<input required type="number" min="0" step="1" value={itemDraft.unitWeight} onChange={e => setItemDraft(current => ({ ...current, unitWeight: e.target.value }))} placeholder="e.g. 2"/></label>
-              </div>
-              <p className="storage-form-hint">If this item name already exists, its existing unit weight is kept and the quantity is combined.</p>
-              <button className="primary" disabled={itemBusy}><Plus size={14}/>{itemBusy ? 'Saving...' : 'Add to storage'}</button>
-            </form>}
+
           </section>
           <section className="storage-history-panel">
             <div className="storage-panel-title"><h3><History size={17}/> Movement history</h3><span className="eyebrow">LATEST 25</span></div>
