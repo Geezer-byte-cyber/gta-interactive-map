@@ -1195,3 +1195,11 @@ button {
 .storage-item-controls input{flex:1;min-width:54px;width:64px}
 .storage-item-controls .small-btn{flex:1;justify-content:center;padding:7px 8px}
 @media(max-width:560px){.storage-items-grid{grid-template-columns:1fr}}
+
+
+/* Keep the quick-add inventory form above the item list */
+.storage-add-form-top{position:sticky;top:8px;z-index:5;margin:0 0 14px;padding:12px;background:#100c09;border:1px solid #ff8a24;box-shadow:0 8px 22px #0008}
+.storage-add-form-top h4{font-size:14px}
+.storage-boxed-check{display:flex!important;align-items:center;gap:9px;padding:9px 10px;background:#1b140e;border:1px solid #59391f;border-radius:5px;color:#ffbd86!important;font-size:11px!important;cursor:pointer}
+.storage-boxed-check input{width:16px!important;height:16px;accent-color:#ff8a24;flex:none}
+.storage-add-form-top input:disabled{opacity:.65;color:#ffad66}
