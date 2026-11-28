@@ -13,6 +13,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState(emptyRecipe());
   const [desired, setDesired] = useState('1');
+  const [calculatedDesired, setCalculatedDesired] = useState('1');
   const [selectedRecipeId, setSelectedRecipeId] = useState('');
   const [recipeSearch, setRecipeSearch] = useState('');
   const [showRecipeResults, setShowRecipeResults] = useState(false);
@@ -42,7 +43,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
   useEffect(() => { load(); }, [canViewHidden]);
 
   const selectedRecipe = recipes.find(r => r.id === selectedRecipeId);
-  const target = Math.max(0, Number(desired) || 0);
+  const target = Math.max(0, Number(calculatedDesired) || 0);
   const totals = new Map();
   const findLinkedRecipe = (ingredientName, parentId) => recipes.find(r => r.id !== parentId &&
     (r.output_name || r.name).trim().toLowerCase() === ingredientName.trim().toLowerCase());
@@ -209,7 +210,10 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
               </div>
             </label>
             <label className="desired-output">How many do you need?
-              <input type="number" min="1" step="1" value={desired} onChange={e => setDesired(e.target.value === '' ? '' : String(Math.max(1, Math.floor(Number(e.target.value) || 1))))}/>
+              <input type="number" min="1" step="1" value={desired}
+                onChange={e => setDesired(e.target.value)}
+                onBlur={() => { const value = String(Math.max(1, Math.floor(Number(desired) || 1))); setDesired(value); setCalculatedDesired(value); setUnevenPromptOpen(true); }}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); const value = String(Math.max(1, Math.floor(Number(desired) || 1))); setDesired(value); setCalculatedDesired(value); setUnevenPromptOpen(true); } }}/>
             </label>
             {selectedRecipe && target > 0 && <>
               <div className="recipe-output"><span>YOUR TARGET</span><strong>{numberText(target)} × {selectedRecipe.name}</strong></div>
@@ -242,14 +246,14 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
           </div>}
         </section>
       )}
-      {selectedRecipe && hasUnevenAmounts && <div className="modal-backdrop crafting-uneven-backdrop"><div className="modal crafting-uneven-modal">
+      {selectedRecipe && hasUnevenAmounts && unevenPromptOpen && <div className="modal-backdrop crafting-uneven-backdrop"><div className="modal crafting-uneven-modal">
         <div className="eyebrow">WHOLE NUMBERS REQUIRED</div>
         <h2>Uneven ingredient quantities</h2>
         <p>Making {numberText(target)} × {selectedRecipe.name} would require decimal ingredient amounts. Crafting quantities need to be whole numbers.</p>
         <p>Increase your target to <strong>{numberText(suggestedTarget)} × {selectedRecipe.name}</strong> to make every ingredient amount whole.</p>
         <div className="modal-actions">
           <button type="button" className="outline-btn" onClick={() => setUnevenPromptOpen(false)}>Keep current amount</button>
-          <button type="button" className="primary" onClick={() => { setDesired(String(suggestedTarget)); setUnevenPromptOpen(false); }}>Increase by {numberText(suggestedTarget - target)}</button>
+          <button type="button" className="primary" onClick={() => { setDesired(String(suggestedTarget)); setCalculatedDesired(String(suggestedTarget)); setUnevenPromptOpen(false); }}>Increase by {numberText(suggestedTarget - target)}</button>
         </div>
       </div></div>}
       {editing !== null && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setEditing(null); }}><div className="modal editor-modal recipe-modal">
