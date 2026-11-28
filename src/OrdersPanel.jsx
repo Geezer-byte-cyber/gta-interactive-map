@@ -4,7 +4,7 @@ import { Plus, Search, X, Save, Trash2, MessageSquare, Package, UserPlus, Refres
 
 const STATUSES = ['New', 'In Progress', 'Waiting', 'Completed', 'Delivered', 'Cancelled'];
 const PAYMENT_STATUSES = [{ value: 'awaiting_payment', label: 'Awaiting payment' }, { value: 'paid', label: 'Paid' }];
-const money = value => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(Number(value) || 0);
+const money = value => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 }).format(Number(value) || 0);
 const emptyOrder = () => ({ title: '', description: '', customer_user_id: '', amount_due: '0', items: [] });
 
 export default function OrdersPanel({ isCustomer = false, canManage = false, canCreate = false, canEdit = false, canDelete = false, canManageCustomers = false, username = '', previewUserId = null, previewReadOnly = false }) {
