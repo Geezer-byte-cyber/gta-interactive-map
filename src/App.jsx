@@ -124,7 +124,7 @@ function App() {
   const isSignedIn = !!session && !!profile;
   const combatOnlyLocked = !isOwner && effectiveModuleAccess?.can_lock_combat_mode_only === true;
   const canViewZones = isOwner || effectiveModuleAccess?.can_view_combat_zones === true;
-  const canCreateZones = combatMode && !isPreview && (isOwner || effectiveModuleAccess?.can_create_combat_zones === true);
+  const canCreateZones = !isPreview && (isOwner || effectiveModuleAccess?.can_create_combat_zones === true);
   const canEditZones = !isPreview && (isOwner || effectiveModuleAccess?.can_edit_combat_zones === true);
   const canDeleteZones = !isPreview && (isOwner || effectiveModuleAccess?.can_delete_combat_zones === true);
 
@@ -429,6 +429,7 @@ function App() {
   };
   const beginZoneDrawing = () => {
     if (!canCreateZones) return;
+    setCombatMode(true);
     setZonePoints([]); setSelectedPosition(null); setZoneName(''); setZoneDrawing(true);
     setNotice('Click the map to outline the area. Add at least three points, then save.');
   };
@@ -1193,8 +1194,8 @@ function App() {
             </div>
 
             <div className="map-tools">
-              {category.toLowerCase() === 'names' && combatMode && canCreateZones && !zoneDrawing && <button className="add-btn" onClick={beginZoneDrawing}><Plus size={16}/> Add Area</button>}
-              {category.toLowerCase() === 'names' && combatMode && zoneDrawing && <><input value={zoneName} onChange={e=>setZoneName(e.target.value)} placeholder="Area name" aria-label="Area name" style={{maxWidth:150}}/><label style={{color:'#ffad66',fontSize:11}}>Colour <input type="color" value={zoneColor} onChange={e=>setZoneColor(e.target.value)}/></label></>}
+              {category.toLowerCase() === 'names' && canCreateZones && !zoneDrawing && <button className="add-btn" onClick={beginZoneDrawing}><Plus size={16}/> Add Area</button>}
+              {category.toLowerCase() === 'names' && zoneDrawing && <><input value={zoneName} onChange={e=>setZoneName(e.target.value)} placeholder="Area name" aria-label="Area name" style={{maxWidth:150}}/><label style={{color:'#ffad66',fontSize:11}}>Colour <input type="color" value={zoneColor} onChange={e=>setZoneColor(e.target.value)}/></label></>}
               {category.toLowerCase() !== 'names' && (isOwner || visibleCategories.some(c => canAdd(c.name))) && (
                 <span style={{ fontSize: 10, color: '#ffad66' }}>
                   {selectedPosition ? 'LOCATION SELECTED' : 'CLICK MAP TO SELECT'}
