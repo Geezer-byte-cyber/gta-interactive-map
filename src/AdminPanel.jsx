@@ -556,14 +556,13 @@ export default function AdminPanel({ onClose, onPreview }) {
                           <label key={key} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '5px 0', fontSize: 12 }}>
                             <input type="checkbox" checked={moduleAccess[key] === true}
                               disabled={
-                                (key === 'can_lock_combat_mode_only' && !moduleAccess.can_view_map) ||
                                 (['can_add_recipes','can_edit_recipes','can_delete_recipes','can_view_hidden_recipes','can_view_recipe_library'].includes(key) && !moduleAccess.can_view_crafting) ||
                                 (['can_create_orders','can_edit_orders','can_delete_orders','can_manage_customers'].includes(key) && !moduleAccess.can_view_orders) ||
                                 (['can_add_storages','can_edit_storages','can_delete_storages'].includes(key) && !moduleAccess.can_view_storages)
                               }
                               onChange={e => setModuleAccess(current => {
                                 const next = { ...current, [key]: e.target.checked };
-                                if (key === 'can_view_map' && !e.target.checked) next.can_lock_combat_mode_only = false;
+                                if (key === 'can_view_map' && !e.target.checked) next.can_lock_combat_mode_only = current.can_lock_combat_mode_only;
                                 if (key === 'can_view_orders' && !e.target.checked) { next.can_create_orders = false; next.can_edit_orders = false; next.can_delete_orders = false; next.can_manage_customers = false; }
                                 if (key === 'can_view_crafting' && !e.target.checked) {
                                   next.can_add_recipes = false; next.can_edit_recipes = false; next.can_delete_recipes = false; next.can_view_hidden_recipes = false; next.can_view_recipe_library = false;
