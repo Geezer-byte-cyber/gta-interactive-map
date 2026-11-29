@@ -122,11 +122,11 @@ function App() {
   const isSignedIn = !!session && !!profile;
   const combatOnlyLocked = !isOwner && effectiveModuleAccess?.can_lock_combat_mode_only === true;
   const hasMapAccess = isOwner || effectiveModuleAccess?.can_view_map === true;
-  const hasCraftingAccess = !combatOnlyLocked && (isOwner || effectiveModuleAccess?.can_view_crafting === true);
-  const hasOrdersAccess = !combatOnlyLocked && (isOwner || effectiveModuleAccess?.can_view_orders === true);
-  const hasCatalogueAccess = !combatOnlyLocked && (isOwner || effectiveModuleAccess?.can_view_catalogue === true);
-  const hasStoragesAccess = !combatOnlyLocked && (isOwner || (effectiveProfile?.account_type === 'knox' && effectiveModuleAccess?.can_view_storages === true));
-  const hasOwnOrdersAccess = !combatOnlyLocked && (isOwner || effectiveModuleAccess?.can_view_own_orders === true);
+  const hasCraftingAccess = isOwner || effectiveModuleAccess?.can_view_crafting === true;
+  const hasOrdersAccess = isOwner || effectiveModuleAccess?.can_view_orders === true;
+  const hasCatalogueAccess = isOwner || effectiveModuleAccess?.can_view_catalogue === true;
+  const hasStoragesAccess = isOwner || (effectiveProfile?.account_type === 'knox' && effectiveModuleAccess?.can_view_storages === true);
+  const hasOwnOrdersAccess = isOwner || effectiveModuleAccess?.can_view_own_orders === true;
 
   const permissionFor = (categoryName) =>
     effectivePermissions.find(p => p.category_name === categoryName);
