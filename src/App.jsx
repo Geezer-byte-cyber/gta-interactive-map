@@ -127,7 +127,6 @@ function App() {
   const canCreateZones = !isPreview && (isOwner || effectiveModuleAccess?.can_create_combat_zones === true);
   const canEditZones = !isPreview && (isOwner || effectiveModuleAccess?.can_edit_combat_zones === true);
   const canDeleteZones = !isPreview && (isOwner || effectiveModuleAccess?.can_delete_combat_zones === true);
-  const namesCategory = categories.some(c => c.name.toLowerCase() === 'names' && visibleCategories.some(v => v.id === c.id));
 
   const hasMapAccess = isOwner || effectiveModuleAccess?.can_view_map === true;
   const hasCraftingAccess = isOwner || effectiveModuleAccess?.can_view_crafting === true;
