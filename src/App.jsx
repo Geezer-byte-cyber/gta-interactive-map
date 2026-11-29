@@ -1,7 +1,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  MapContainer, ImageOverlay, Marker, Polygon, Polyline, Popup, useMapEvents
+  MapContainer, ImageOverlay, Marker, Polygon, Polyline, Popup, Tooltip, useMapEvents
 } from 'react-leaflet';
 import L from 'leaflet';
 import { supabase, configured } from './supabase';
@@ -1026,7 +1026,7 @@ function App() {
               </button>
 
               {categoryManager && (
-                <div style={{
+                <div className="category-manager-panel" style={{
                   marginTop: 13, display: 'grid', gap: 10,
                   background: '#15110e', padding: 11,
                   border: '1px solid #49301e', borderRadius: 5
@@ -1095,15 +1095,15 @@ function App() {
                           </div>
                         </div>
                       ) : (
-                        <div style={{
-                          display: 'flex', alignItems: 'center', gap: 7
+                        <div className="category-manager-controls" style={{
+                          display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', minWidth: 0
                         }}>
                           <span style={{
                             width: 11, height: 11, borderRadius: '50%',
                             background: c.color, flexShrink: 0
                           }}/>
                           <span style={{
-                            fontSize: 10, flex: 1, overflowWrap: 'anywhere'
+                            fontSize: 12, flex: '1 1 100%', minWidth: 0, overflowWrap: 'break-word'
                           }}>
                             {c.name}
                           </span>
@@ -1235,7 +1235,7 @@ function App() {
 
               <ClickCapture active={rangeDrawing || zoneDrawing || (category.toLowerCase() !== 'names' && (isOwner || visibleCategories.some(c => canAdd(c.name))))} onPick={handleMapPick}/>
               {zoneDrawing && zonePoints.length > 1 && <Polyline positions={zonePoints.map(point=>[point.y,point.x])} pathOptions={{color:zoneColor,weight:3,dashArray:'7 5'}}/>}
-              {canViewZones && combatMode && communicationZones.map(zone => <Polygon key={`zone-${zone.id}`} positions={(zone.coordinates||[]).map(point=>[point.y,point.x])} pathOptions={{color:zone.color,fillColor:zone.color,fillOpacity:0.24,weight:3}}><Popup><div className="popup-content"><b>{zone.name}</b><small>COMMUNICATION AREA</small>{canEditZones && <button onClick={()=>editZone(zone)}>Edit name / colour</button>}{canDeleteZones && <button onClick={()=>removeZone(zone)}>Delete area</button>}</div></Popup></Polygon>)}
+              {canViewZones && combatMode && communicationZones.map(zone => <Polygon key={`zone-${zone.id}`} positions={(zone.coordinates||[]).map(point=>[point.y,point.x])} pathOptions={{color:zone.color,fillColor:zone.color,fillOpacity:0.24,weight:3}}><Tooltip permanent direction="center" className="communication-zone-label">{zone.name}</Tooltip><Popup><div className="popup-content"><b>{zone.name}</b><small>COMMUNICATION AREA</small>{canEditZones && <button onClick={()=>editZone(zone)}>Edit name / colour</button>}{canDeleteZones && <button onClick={()=>removeZone(zone)}>Delete area</button>}</div></Popup></Polygon>)}
               {rangeDrawing && rangePoints.length > 1 && <Polyline positions={rangePoints.map(point => [point.y, point.x])} pathOptions={{ color: '#ff8a24', weight: 3, dashArray: '6 6' }}/>}
               {filtered.filter(p => Array.isArray(p.range_coordinates) && p.range_coordinates.length >= 3 && categories.find(c => c.name === p.category)?.allow_ranges).map(p => <Polygon key={`range-${p.id}`} positions={p.range_coordinates.map(point => [point.y, point.x])} pathOptions={{ color: categoryColor(p.category), fillColor: categoryColor(p.category), fillOpacity: 0.22, weight: 2 }}/>)}
 
