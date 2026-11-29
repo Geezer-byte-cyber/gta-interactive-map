@@ -1592,3 +1592,17 @@ input[type="checkbox"]:not(.range-toggle input):disabled {opacity:.45;cursor:not
 button,input,select,textarea {font-family:inherit}
 input:not([type="checkbox"]),select,textarea {box-sizing:border-box;max-width:100%}
 @media(max-width:700px){.admin-panel label:has(input[type="checkbox"]){min-height:38px}.customer-portal-toggle,.storage-boxed-check,.recipe-hidden-toggle{align-items:flex-start}}
+
+
+/* Map category editor: compact, responsive and isolated from surrounding controls */
+.map-category-edit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 14px;align-items:end;width:100%;min-width:0;padding:13px;background:#100c09;border:1px solid #59391f;border-radius:6px;box-sizing:border-box;overflow:hidden}
+.map-category-edit>label{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;color:#ffad66;font-size:10px;font-weight:800}
+.map-category-edit .map-category-edit-name{grid-column:1/-1}
+.map-category-edit input:not([type=checkbox]){width:100%;min-width:0;max-width:100%;padding:10px 12px;background:#0b0806;border:1px solid #59391f;border-radius:4px;color:#f5eee8;font:inherit;font-size:12px;box-sizing:border-box}
+.map-category-edit .map-category-edit-colour{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}
+.map-category-edit input[type=color]{width:52px;height:34px;min-width:52px;padding:3px;cursor:pointer}
+.map-category-edit .range-toggle{grid-column:1/-1;display:flex!important;flex-direction:row;align-items:center;justify-content:space-between;gap:12px!important;min-height:38px;padding:7px 9px;background:#17110d;border:1px solid #392719;border-radius:4px;box-sizing:border-box}
+.map-category-edit .range-toggle input[type=checkbox]{flex:0 0 40px!important;width:40px!important;min-width:40px!important}
+.map-category-edit-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding-top:4px}
+.map-category-edit-actions button{min-height:38px;padding:8px 13px}
+@media(max-width:600px){.map-category-edit{grid-template-columns:minmax(0,1fr);gap:10px;padding:11px}.map-category-edit .map-category-edit-name,.map-category-edit .map-category-edit-colour,.map-category-edit .range-toggle,.map-category-edit-actions{grid-column:1}.map-category-edit-actions{display:grid;grid-template-columns:1fr 1fr}.map-category-edit-actions button{width:100%;justify-content:center}}
