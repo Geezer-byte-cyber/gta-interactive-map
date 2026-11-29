@@ -120,12 +120,13 @@ function App() {
     ? (previewUser.permissions || []).filter(p => p.canView).map(p => ({ category_id: p.categoryId, category_name: p.categoryName, can_add: false, can_edit: false, can_delete: false }))
     : permissions;
   const isSignedIn = !!session && !!profile;
+  const combatOnlyLocked = !isOwner && effectiveModuleAccess?.can_lock_combat_mode_only === true;
   const hasMapAccess = isOwner || effectiveModuleAccess?.can_view_map === true;
-  const hasCraftingAccess = isOwner || effectiveModuleAccess?.can_view_crafting === true;
-  const hasOrdersAccess = isOwner || effectiveModuleAccess?.can_view_orders === true;
-  const hasCatalogueAccess = isOwner || effectiveModuleAccess?.can_view_catalogue === true;
-  const hasStoragesAccess = isOwner || (effectiveProfile?.account_type === 'knox' && effectiveModuleAccess?.can_view_storages === true);
-  const hasOwnOrdersAccess = isOwner || effectiveModuleAccess?.can_view_own_orders === true;
+  const hasCraftingAccess = !combatOnlyLocked && (isOwner || effectiveModuleAccess?.can_view_crafting === true);
+  const hasOrdersAccess = !combatOnlyLocked && (isOwner || effectiveModuleAccess?.can_view_orders === true);
+  const hasCatalogueAccess = !combatOnlyLocked && (isOwner || effectiveModuleAccess?.can_view_catalogue === true);
+  const hasStoragesAccess = !combatOnlyLocked && (isOwner || (effectiveProfile?.account_type === 'knox' && effectiveModuleAccess?.can_view_storages === true));
+  const hasOwnOrdersAccess = !combatOnlyLocked && (isOwner || effectiveModuleAccess?.can_view_own_orders === true);
 
   const permissionFor = (categoryName) =>
     effectivePermissions.find(p => p.category_name === categoryName);
@@ -144,10 +145,10 @@ function App() {
 
   const visibleCategories = useMemo(
     () => categories.filter(c =>
-      isOwner ||
-      effectivePermissions.some(p => p.category_id === c.id)
+      (isOwner || effectivePermissions.some(p => p.category_id === c.id)) &&
+      (!combatMode || c.show_in_combat_mode === true)
     ),
-    [categories, effectivePermissions, isOwner, isPreview]
+    [categories, effectivePermissions, isOwner, isPreview, combatMode]
   );
 
   useEffect(() => { localStorage.setItem('knox-hidden-categories', JSON.stringify(hiddenCategoryIds)); }, [hiddenCategoryIds]);
@@ -268,8 +269,9 @@ function App() {
         return;
       }
 
-      const access = moduleData || { can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_recipe_library: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false, can_view_catalogue: false, can_view_storages: false, can_add_storages: false, can_edit_storages: false, can_delete_storages: false, can_view_combat_zones: false, can_create_combat_zones: false, can_edit_combat_zones: false, can_delete_combat_zones: false };
+      const access = moduleData || { can_lock_combat_mode_only: false, can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_recipe_library: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false, can_view_catalogue: false, can_view_storages: false, can_add_storages: false, can_edit_storages: false, can_delete_storages: false, can_view_combat_zones: false, can_create_combat_zones: false, can_edit_combat_zones: false, can_delete_combat_zones: false };
       setModuleAccess(access);
+      if (profileData.role !== 'owner' && access.can_lock_combat_mode_only === true) { setCombatMode(true); setCategory('All'); setActiveSection('map'); }
       const mapAllowed = profileData.role === 'owner' || access.can_view_map === true;
       const allowedSections = {
         map: mapAllowed,
@@ -933,21 +935,22 @@ function App() {
             <SlidersHorizontal size={14}/> FILTER BY CATEGORY
           </div>
           <label className="range-toggle" style={{margin:'10px 0',padding:'10px',border:'1px solid #75451e',borderRadius:6,display:'flex',alignItems:'center',gap:9}}>
-            <input type="checkbox" checked={combatMode} onChange={e => {setCombatMode(e.target.checked);setCategory('All');}} />
+            <input type="checkbox" checked={combatMode || combatOnlyLocked} disabled={combatOnlyLocked} onChange={e => {setCombatMode(e.target.checked);setCategory('All');}} />
+            <span className="combat-switch-track"><span className="combat-switch-thumb" /></span>
             <strong style={{color:'#ffad66'}}>COMBAT MODE</strong>
-            <span style={{fontSize:10,color:'#a99a8d'}}>Show tactical categories only</span>
+            <span className="combat-switch-hint">{combatOnlyLocked ? 'Account locked to Combat Mode' : 'Tactical categories only'}</span>
           </label>
 
           <div className="categories">
-            <button
+            {!combatMode && !combatOnlyLocked && <button
               className={category === 'All' ? 'cat active' : 'cat'}
               onClick={() => setCategory('All')}
             >
               <span className="swatch all"/>All locations
               <b>{visiblePins.length}</b>
-            </button>
+            </button>}
 
-            {visibleCategories.map(c => (
+            {(combatMode ? visibleCategories.filter(c => c.show_in_combat_mode === true) : visibleCategories).map(c => (
               <div key={c.id} className="category-filter-row">
                 <input type="checkbox" aria-label={`Show ${c.name} on map`} checked={!hiddenCategoryIds.includes(c.id)} onChange={e => { setHiddenCategoryIds(ids => e.target.checked ? ids.filter(id => id !== c.id) : [...ids, c.id]); if (!e.target.checked && category === c.name) setCategory('All'); }}/>
                 <button className={category === c.name ? 'cat active' : 'cat'} onClick={() => setCategory(c.name)}>
