@@ -547,7 +547,7 @@ export default function AdminPanel({ onClose, onPreview }) {
                     { title: 'Orders panel', description: 'Manage the order desk and customer order portal.', permissions: [['can_view_orders', 'View Orders desk'], ['can_create_orders', 'Create orders'], ['can_edit_orders', 'Edit orders / update status'], ['can_delete_orders', 'Delete orders'], ['can_manage_customers', 'Create customers & manage Catalogue access'], ['can_view_own_orders', 'Customer portal: view assigned orders']] },
                     { title: 'Catalogue panel', description: 'Access to the catalogue and its price list.', permissions: [['can_view_catalogue', 'View Catalogue']] },
                     { title: 'Storages panel', description: 'View and manage assigned storages. Customers cannot access this panel.', permissions: [['can_view_storages', 'View assigned storages'], ['can_add_storages', 'Add storages'], ['can_edit_storages', 'Edit storages'], ['can_delete_storages', 'Delete storages']] }
-                  ].filter(group => accountMarker !== 'customer' || !['Map panel', 'Crafting panel', 'Storages panel'].includes(group.title)).map(group => (
+                  ].filter(group => accountMarker !== 'customer' || !['Crafting panel', 'Storages panel'].includes(group.title)).map(group => (
                     <div key={group.title} style={{ border: '1px solid #49301e', borderRadius: 5, padding: 11, marginTop: 9, background: '#100d0a' }}>
                       <h5 style={{ margin: '0 0 3px', color: '#ffad66', fontSize: 13 }}>{group.title}</h5>
                       <div style={{ color: '#a99a8d', fontSize: 11, marginBottom: 8 }}>{group.description}</div>
