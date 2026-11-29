@@ -124,7 +124,7 @@ function App() {
   const isSignedIn = !!session && !!profile;
   const combatOnlyLocked = !isOwner && effectiveModuleAccess?.can_lock_combat_mode_only === true;
   const canViewZones = isOwner || effectiveModuleAccess?.can_view_combat_zones === true;
-  const canCreateZones = !isPreview && (isOwner || effectiveModuleAccess?.can_create_combat_zones === true);
+  const canCreateZones = combatMode && !isPreview && (isOwner || effectiveModuleAccess?.can_create_combat_zones === true);
   const canEditZones = !isPreview && (isOwner || effectiveModuleAccess?.can_edit_combat_zones === true);
   const canDeleteZones = !isPreview && (isOwner || effectiveModuleAccess?.can_delete_combat_zones === true);
 
