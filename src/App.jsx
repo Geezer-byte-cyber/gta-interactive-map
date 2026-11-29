@@ -1062,6 +1062,15 @@ function App() {
                           }}>
                             {c.name}
                           </span>
+                          <label title="Show this category in Combat Mode" style={{display:'flex',alignItems:'center',gap:4,fontSize:9,color:'#ffad66',whiteSpace:'nowrap'}}>
+                            <input type="checkbox" checked={c.show_in_combat_mode === true} onChange={async e => {
+                              const enabled = e.target.checked;
+                              const {error} = await supabase.from('map_categories').update({show_in_combat_mode:enabled}).eq('id',c.id);
+                              if(error) setNotice(error.message);
+                              else setCategories(current => current.map(item => item.id === c.id ? {...item,show_in_combat_mode:enabled} : item));
+                            }}/>
+                            Combat
+                          </label>
                           <button
                             className="icon-btn"
                             title="Edit category"
