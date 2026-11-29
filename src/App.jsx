@@ -1066,17 +1066,16 @@ function App() {
                       borderTop: '1px solid #30251d'
                     }}>
                       {editingCategory === c.id ? (
-                        <>
-                          <input
-                            value={categoryName}
-                            onChange={e => setCategoryName(e.target.value)}
-                            maxLength={40}
-                          />
-                          <label style={{
-                            display: 'flex', alignItems: 'center',
-                            justifyContent: 'space-between', fontSize: 10
-                          }}>
-                            Colour
+                        <div className="map-category-edit">
+                          <label className="map-category-edit-name">Category name
+                            <input
+                              value={categoryName}
+                              onChange={e => setCategoryName(e.target.value)}
+                              maxLength={40}
+                              autoFocus
+                            />
+                          </label>
+                          <label className="map-category-edit-colour">Colour
                             <input
                               type="color"
                               value={editingColor}
@@ -1085,21 +1084,15 @@ function App() {
                           </label>
                           <label className="range-toggle"><input type="checkbox" checked={editingAllowRanges} onChange={e => setEditingAllowRanges(e.target.checked)}/> Allow individual pin ranges</label>
                           <label className="range-toggle"><input type="checkbox" checked={editingCombatOnly} onChange={e => setEditingCombatOnly(e.target.checked)}/> Only visible in Combat Mode</label>
-                          <div style={{ display: 'flex', gap: 6 }}>
-                            <button
-                              className="small-btn"
-                              onClick={() => saveCategoryEdit(c.id, c.name)}
-                            >
-                              <Check size={13}/> Save
+                          <div className="map-category-edit-actions">
+                            <button type="button" className="small-btn" onClick={() => saveCategoryEdit(c.id, c.name)}>
+                              <Check size={13}/> Save changes
                             </button>
-                            <button
-                              className="small-btn"
-                              onClick={() => setEditingCategory(null)}
-                            >
+                            <button type="button" className="small-btn" onClick={() => setEditingCategory(null)}>
                               Cancel
                             </button>
                           </div>
-                        </>
+                        </div>
                       ) : (
                         <div style={{
                           display: 'flex', alignItems: 'center', gap: 7
