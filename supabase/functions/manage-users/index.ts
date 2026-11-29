@@ -493,7 +493,7 @@ Deno.serve(async (req) => {
         can_create_combat_zones: !isCustomerAccount && requested.can_view_combat_zones === true && requested.can_create_combat_zones === true,
         can_edit_combat_zones: !isCustomerAccount && requested.can_view_combat_zones === true && requested.can_edit_combat_zones === true,
         can_delete_combat_zones: !isCustomerAccount && requested.can_view_combat_zones === true && requested.can_delete_combat_zones === true,
-        can_lock_combat_mode_only: !isCustomerAccount && requested.can_view_map === true && requested.can_lock_combat_mode_only === true,
+        can_lock_combat_mode_only: !isCustomerAccount && requested.can_lock_combat_mode_only === true,
       };
       const { error: moduleSaveError } = await admin
         .from("user_module_permissions")
