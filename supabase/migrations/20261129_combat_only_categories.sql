@@ -1,0 +1,2 @@
+ALTER TABLE public.map_categories
+  ADD COLUMN IF NOT EXISTS combat_only BOOLEAN NOT NULL DEFAULT FALSE;
