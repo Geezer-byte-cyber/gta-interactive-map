@@ -1318,3 +1318,247 @@ button {
 .order-catalogue-results>button.order-catalogue-buy>span small{color:#91e3a6}
 .order-catalogue-line .order-catalogue-line-buy{color:#b8f3c5}
 .order-catalogue-line .order-catalogue-line-buy small{color:#91e3a6}
+
+
+/* Knox HQ responsive layout for phones and small tablets */
+@media (max-width: 650px) {
+  html, body, #root { min-width: 320px; width: 100%; }
+  body { overflow-x: hidden; }
+  .app-shell { min-height: 100dvh; overflow-x: clip; }
+  .topbar {
+    height: auto;
+    min-height: 0;
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  .brand { gap: 9px; min-width: 0; }
+  .brand-mark { width: 34px; height: 34px; flex: none; }
+  .brand .eyebrow { font-size: 7px; letter-spacing: 1px; }
+  .brand h1 { font-size: 21px; line-height: 1; }
+  .top-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+  }
+  .top-actions > .outline-btn {
+    min-height: 40px;
+    padding: 9px 11px;
+    font-size: 11px;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .top-actions > span:not(.live-dot) {
+    flex: 1 0 100%;
+    order: 5;
+    padding: 3px 2px;
+    font-size: 10px !important;
+  }
+  .top-actions > .live-dot { display: none; }
+  .layout {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 112px);
+  }
+  .sidebar {
+    min-height: 0;
+    padding: 12px;
+    border-right: 0;
+    border-bottom: 1px solid #382316;
+  }
+  .side-heading { margin-bottom: 10px; }
+  .categories {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 5px;
+    padding: 2px 1px 7px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .cat {
+    min-height: 40px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 8px 10px;
+  }
+  .cat b { display: none; }
+  .filter-title { margin: 9px 0 5px; }
+  .list-heading {
+    display: flex;
+    margin: 12px 0 5px;
+    padding-bottom: 7px;
+  }
+  .pin-list {
+    display: block;
+    max-height: 165px;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pin-row { min-height: 43px; }
+  .sidebar-foot { display: none; }
+  .map-area {
+    padding: 10px;
+    min-height: 0;
+    flex: 1;
+  }
+  .map-toolbar {
+    height: auto;
+    min-height: 38px;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .map-label { font-size: 9px; letter-spacing: .8px; }
+  .map-tools { flex-wrap: wrap; gap: 7px; }
+  .map-tools > span { font-size: 9px !important; }
+  .map-frame {
+    height: 62dvh;
+    min-height: 390px;
+    flex: none;
+  }
+  .leaflet-map {
+    height: 100%;
+    min-height: 0;
+    touch-action: pan-x pan-y;
+  }
+  .leaflet-control-zoom a {
+    width: 38px !important;
+    height: 38px !important;
+    line-height: 38px !important;
+    font-size: 20px !important;
+  }
+  .leaflet-popup-content { min-width: 170px; }
+  .popup-content button { min-height: 38px; padding: 9px 11px; font-size: 11px; }
+  .placing-banner {
+    top: 8px;
+    width: calc(100% - 16px);
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+    font-size: 9px;
+  }
+  .placing-banner button { min-height: 32px; padding: 5px 8px; }
+  .map-footer { flex-wrap: wrap; gap: 5px; }
+  .mobile-foot { display: block; }
+  .crafting-page, .orders-page {
+    min-height: calc(100dvh - 112px);
+    padding: 20px 12px max(22px, env(safe-area-inset-bottom));
+  }
+  .crafting-heading, .orders-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .crafting-heading h2, .orders-heading h2 { font-size: 29px; }
+  .crafting-heading p, .orders-heading p { font-size: 11px; line-height: 1.5; }
+  .crafting-heading > .outline-btn { flex: none; min-height: 40px; }
+  .crafting-toolbar, .orders-toolbar {
+    width: 100%;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 9px;
+  }
+  .crafting-toolbar .search, .orders-toolbar .search {
+    width: 100%;
+    max-width: none;
+    min-height: 44px;
+    flex: 1 1 100%;
+  }
+  .crafting-toolbar > button, .orders-toolbar > button,
+  .orders-heading-actions > button { min-height: 42px; }
+  .recipe-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .recipe-card { min-width: 0; padding: 14px; }
+  .catalogue-card { padding: 0 0 14px; }
+  .catalogue-category-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 2px 1px 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .catalogue-chip { min-height: 40px; flex: 0 0 auto; white-space: nowrap; }
+  .catalogue-card .recipe-card-head h3 { font-size: 21px; }
+  .catalogue-item-image { height: 175px; }
+  .catalogue-add { width: 100%; min-height: 44px; }
+  .orders-layout { grid-template-columns: minmax(0,1fr); min-height: 0; }
+  .orders-list { max-height: 34dvh; min-height: 120px; }
+  .order-detail { min-width: 0; padding: 14px; }
+  .order-detail-head { flex-wrap: wrap; }
+  .order-status-control { flex-wrap: wrap; }
+  .order-customer-form { min-width: 0; }
+  .order-catalogue-line {
+    grid-template-columns: minmax(0,1fr) 58px auto 28px;
+    gap: 6px;
+    padding: 9px;
+  }
+  .modal-backdrop {
+    place-items: end center;
+    padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+  .modal {
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    padding: 22px 16px;
+    border-radius: 10px 10px 7px 7px;
+    overscroll-behavior: contain;
+  }
+  .modal h2 { font-size: 27px; }
+  .modal label { font-size: 11px; }
+  .modal input:not([type=file]), .modal textarea, .modal select {
+    min-height: 44px;
+    padding: 11px;
+    font-size: 16px;
+  }
+  .modal textarea { min-height: 90px; }
+  .modal-actions { flex-wrap: wrap; }
+  .modal-actions > button { min-height: 42px; }
+  .toast { bottom: max(12px, env(safe-area-inset-bottom)); width: calc(100% - 24px); max-width: none; }
+  .storage-inventory-layout { grid-template-columns: minmax(0,1fr); }
+  .storage-capacity { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .storage-items-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .storage-item-controls { flex-wrap: wrap; }
+  .storage-item-controls select { min-width: 0; }
+  .storage-item-controls .small-btn { min-height: 38px; }
+  .storage-add-form-top { position: static; }
+  .crafting-calculator { padding: 13px; }
+  .crafting-select-recipe select, .crafting-calculator > .desired-output input { min-height: 44px; font-size: 16px; }
+  .crafting-tabs { overflow-x: auto; flex-wrap: nowrap; }
+  .crafting-tabs button { min-height: 42px; flex: 0 0 auto; white-space: nowrap; }
+  .catalogue-category-manager > div > div { flex-wrap: wrap; }
+  .admin-panel-backdrop {
+    align-items: flex-start !important;
+    padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) !important;
+    overflow-y: auto;
+  }
+  .admin-panel-card {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    min-height: calc(100dvh - 16px);
+    overflow: visible !important;
+    padding: 15px !important;
+  }
+}
+@media (max-width: 380px) {
+  .brand .eyebrow { font-size: 6px; letter-spacing: .6px; }
+  .top-actions { gap: 5px; }
+  .top-actions > .outline-btn { padding: 8px 7px; font-size: 10px; }
+  .storage-items-grid { grid-template-columns: minmax(0,1fr); }
+  .order-catalogue-line { grid-template-columns: minmax(0,1fr) 48px auto 24px; }
+  .order-catalogue-line > strong { font-size: 10px; }
+}
+@media (hover: none) and (pointer: coarse) {
+  button, .cat, .leaflet-control-zoom a { -webkit-tap-highlight-color: transparent; }
+  button, .cat { touch-action: manipulation; }
+}
