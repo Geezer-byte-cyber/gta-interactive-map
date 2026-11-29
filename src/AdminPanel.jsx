@@ -68,7 +68,7 @@ export default function AdminPanel({ onClose, onPreview }) {
   const [cataloguePermissions, setCataloguePermissions] = useState([]);
   const [selectedId, setSelectedId] = useState('');
   const [permissions, setPermissions] = useState([]);
-  const [moduleAccess, setModuleAccess] = useState({ can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_recipe_library: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false, can_view_catalogue: false, can_view_storages: false, can_add_storages: false, can_edit_storages: false, can_delete_storages: false });
+  const [moduleAccess, setModuleAccess] = useState({ can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_recipe_library: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false, can_view_catalogue: false, can_view_storages: false, can_add_storages: false, can_edit_storages: false, can_delete_storages: false, can_view_combat_zones: false, can_create_combat_zones: false, can_edit_combat_zones: false, can_delete_combat_zones: false });
   const [accountMarker, setAccountMarker] = useState('knox');
 
   const [newUsername, setNewUsername] = useState('');
@@ -573,6 +573,29 @@ export default function AdminPanel({ onClose, onPreview }) {
                       </div>
                     </div>
                   ))}
+                </div>
+                <div style={{ border: '1px solid #59391f', borderRadius: 6, padding: 12, margin: '14px 0' }}>
+                  <h4 style={{ margin: '0 0 10px', color: '#ffad66' }}>Combat communication zones</h4>
+                  <p style={{ fontSize: 12, color: '#b9a99a' }}>Choose what this user can do with shared named map zones.</p>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 8 }}>
+                    {[
+                      ['can_view_combat_zones','View zones'],
+                      ['can_create_combat_zones','Create zones'],
+                      ['can_edit_combat_zones','Edit zones'],
+                      ['can_delete_combat_zones','Delete zones']
+                    ].map(([key,label]) => <label key={key} style={{display:'flex',alignItems:'center',gap:8,fontSize:12}}>
+                      <input type="checkbox" checked={moduleAccess[key] === true}
+                        disabled={key !== 'can_view_combat_zones' && !moduleAccess.can_view_combat_zones}
+                        onChange={e => setModuleAccess(current => {
+                          const next = {...current,[key]:e.target.checked};
+                          if(key === 'can_view_combat_zones' && !e.target.checked) {
+                            next.can_create_combat_zones = false; next.can_edit_combat_zones = false; next.can_delete_combat_zones = false;
+                          }
+                          return next;
+                        })}/>
+                      {label}
+                    </label>)}
+                  </div>
                 </div>
                 <p style={{ fontSize: 12, color: '#b9a99a' }}>Map category permissions are managed separately below.</p>
 
