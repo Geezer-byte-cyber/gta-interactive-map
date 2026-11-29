@@ -1004,7 +1004,7 @@ function App() {
                 <input type="checkbox" aria-label={`Show ${c.name} on map`} checked={!hiddenCategoryIds.includes(c.id)} onChange={e => { setHiddenCategoryIds(ids => e.target.checked ? ids.filter(id => id !== c.id) : [...ids, c.id]); if (!e.target.checked && category === c.name) setCategory('All'); }}/>
                 <button className={category === c.name ? 'cat active' : 'cat'} onClick={() => setCategory(c.name)}>
                   <span className="swatch" style={{ background: c.color }}/>{c.name}
-                  <b>{pins.filter(p => canView(p.category) && p.category === c.name).length}</b>
+                  <b>{c.name.toLowerCase() === 'names' ? communicationZones.length : pins.filter(p => canView(p.category) && p.category === c.name).length}</b>
                 </button>
               </div>
             ))}
