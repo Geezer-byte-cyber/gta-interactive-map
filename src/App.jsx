@@ -95,6 +95,12 @@ function App() {
   const [editingAllowRanges, setEditingAllowRanges] = useState(false);
   const [rangeDrawing, setRangeDrawing] = useState(false);
   const [rangePoints, setRangePoints] = useState([]);
+  const [combatMode, setCombatMode] = useState(false);
+  const [communicationZones, setCommunicationZones] = useState([]);
+  const [zoneDrawing, setZoneDrawing] = useState(false);
+  const [zonePoints, setZonePoints] = useState([]);
+  const [zoneName, setZoneName] = useState('');
+  const [zoneColor, setZoneColor] = useState('#ff8a24');
   const [hiddenCategoryIds, setHiddenCategoryIds] = useState(() => {
     try { return JSON.parse(localStorage.getItem('knox-hidden-categories') || '[]'); }
     catch { return []; }
@@ -162,11 +168,12 @@ function App() {
 
   const filtered = useMemo(() =>
     visiblePins.filter(p =>
+      (!combatMode || categories.find(c => c.name === p.category)?.show_in_combat_mode === true) &&
       (category === 'All' || p.category === category) &&
       `${p.title} ${p.description || ''} ${p.category}`
         .toLowerCase().includes(query.toLowerCase())
     ),
-    [visiblePins, category, query]
+    [visiblePins, category, query, combatMode, categories]
   );
 
   useEffect(() => {
@@ -244,7 +251,7 @@ function App() {
             .select('category_id, can_add, can_edit, can_delete')
             .eq('user_id', session.user.id),
           supabase.from('user_module_permissions')
-            .select('can_view_map, can_view_crafting, can_add_recipes, can_edit_recipes, can_delete_recipes, can_view_hidden_recipes, can_view_recipe_library, can_view_orders, can_create_orders, can_edit_orders, can_delete_orders, can_manage_customers, can_view_own_orders, can_view_catalogue, can_view_storages, can_add_storages, can_edit_storages, can_delete_storages')
+            .select('can_view_map, can_view_crafting, can_add_recipes, can_edit_recipes, can_delete_recipes, can_view_hidden_recipes, can_view_recipe_library, can_view_orders, can_create_orders, can_edit_orders, can_delete_orders, can_manage_customers, can_view_own_orders, can_view_catalogue, can_view_storages, can_add_storages, can_edit_storages, can_delete_storages, can_view_combat_zones, can_create_combat_zones, can_edit_combat_zones, can_delete_combat_zones')
             .eq('user_id', session.user.id).maybeSingle()
         ]);
 
@@ -261,7 +268,7 @@ function App() {
         return;
       }
 
-      const access = moduleData || { can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_recipe_library: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false, can_view_catalogue: false, can_view_storages: false, can_add_storages: false, can_edit_storages: false, can_delete_storages: false };
+      const access = moduleData || { can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_recipe_library: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false, can_view_catalogue: false, can_view_storages: false, can_add_storages: false, can_edit_storages: false, can_delete_storages: false, can_view_combat_zones: false, can_create_combat_zones: false, can_edit_combat_zones: false, can_delete_combat_zones: false };
       setModuleAccess(access);
       const mapAllowed = profileData.role === 'owner' || access.can_view_map === true;
       const allowedSections = {
@@ -401,6 +408,7 @@ function App() {
 
   const handleMapPick = (position) => {
     if (rangeDrawing) { setRangePoints(points => [...points, position]); setNotice(`Range point ${rangePoints.length + 1} added.`); return; }
+    if (zoneDrawing) { setZonePoints(points => [...points, position]); setNotice(`Zone point ${zonePoints.length + 1} added.`); return; }
     pickLocation(position);
   };
   const beginRangeDrawing = () => { setRangePoints([]); setSelectedPosition(null); setRangeDrawing(true); setNotice('Click the map to add range points. Add at least three, then finish.'); };
@@ -924,6 +932,11 @@ function App() {
           <div className="filter-title">
             <SlidersHorizontal size={14}/> FILTER BY CATEGORY
           </div>
+          <label className="range-toggle" style={{margin:'10px 0',padding:'10px',border:'1px solid #75451e',borderRadius:6,display:'flex',alignItems:'center',gap:9}}>
+            <input type="checkbox" checked={combatMode} onChange={e => {setCombatMode(e.target.checked);setCategory('All');}} />
+            <strong style={{color:'#ffad66'}}>COMBAT MODE</strong>
+            <span style={{fontSize:10,color:'#a99a8d'}}>Show tactical categories only</span>
+          </label>
 
           <div className="categories">
             <button
