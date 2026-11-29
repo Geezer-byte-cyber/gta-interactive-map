@@ -1159,7 +1159,7 @@ function App() {
           </div>
 
           <div className="pin-list">
-            {filtered.map(p => (
+            {category === 'Names' ? (canViewZones ? communicationZones.map(zone => <div key={zone.id} className="pin-row" style={{display:'flex',alignItems:'center',gap:9}}><span className="pin-dot" style={{background:zone.color}}/><span className="pin-row-copy"><strong>{zone.name}</strong><small>COMMUNICATION AREA</small></span></div>) : <div className="empty">You do not have permission to view communication areas.</div>) : filtered.map(p => (
               <button
                 className="pin-row"
                 key={p.id}
@@ -1200,7 +1200,9 @@ function App() {
             </div>
 
             <div className="map-tools">
-              {(isOwner || visibleCategories.some(c => canAdd(c.name))) && (
+              {category === 'Names' && canCreateZones && !zoneDrawing && <button className="add-btn" onClick={beginZoneDrawing}><Plus size={16}/> Draw Area</button>}
+              {category === 'Names' && zoneDrawing && <><input value={zoneName} onChange={e=>setZoneName(e.target.value)} placeholder="Area name" aria-label="Area name" style={{maxWidth:150}}/><label style={{color:'#ffad66',fontSize:11}}>Colour <input type="color" value={zoneColor} onChange={e=>setZoneColor(e.target.value)}/></label></>}
+              {category !== 'Names' && (isOwner || visibleCategories.some(c => canAdd(c.name))) && (
                 <span style={{ fontSize: 10, color: '#ffad66' }}>
                   {selectedPosition ? 'LOCATION SELECTED' : 'CLICK MAP TO SELECT'}
                 </span>
@@ -1237,7 +1239,9 @@ function App() {
             >
               <MapImage src={mapUrl}/>
 
-              <ClickCapture active={rangeDrawing || isOwner || visibleCategories.some(c => canAdd(c.name))} onPick={handleMapPick}/>
+              <ClickCapture active={rangeDrawing || zoneDrawing || (category !== 'Names' && (isOwner || visibleCategories.some(c => canAdd(c.name))))} onPick={handleMapPick}/>
+              {zoneDrawing && zonePoints.length > 1 && <Polyline positions={zonePoints.map(point=>[point.y,point.x])} pathOptions={{color:zoneColor,weight:3,dashArray:'7 5'}}/>}
+              {canViewZones && category === 'Names' && communicationZones.map(zone => <Polygon key={`zone-${zone.id}`} positions={(zone.coordinates||[]).map(point=>[point.y,point.x])} pathOptions={{color:zone.color,fillColor:zone.color,fillOpacity:0.24,weight:3}}><Popup><div className="popup-content"><b>{zone.name}</b><small>COMMUNICATION AREA</small>{canEditZones && <button onClick={()=>editZone(zone)}>Edit name / colour</button>}{canDeleteZones && <button onClick={()=>removeZone(zone)}>Delete area</button>}</div></Popup></Polygon>)}
               {rangeDrawing && rangePoints.length > 1 && <Polyline positions={rangePoints.map(point => [point.y, point.x])} pathOptions={{ color: '#ff8a24', weight: 3, dashArray: '6 6' }}/>}
               {filtered.filter(p => Array.isArray(p.range_coordinates) && p.range_coordinates.length >= 3 && categories.find(c => c.name === p.category)?.allow_ranges).map(p => <Polygon key={`range-${p.id}`} positions={p.range_coordinates.map(point => [point.y, point.x])} pathOptions={{ color: categoryColor(p.category), fillColor: categoryColor(p.category), fillOpacity: 0.22, weight: 2 }}/>)}
 
@@ -1294,7 +1298,7 @@ function App() {
               ))}
             </MapContainer>
 
-            {rangeDrawing ? <div className="placing-banner range-banner"><Crosshair size={16}/> DRAWING PIN RANGE · {rangePoints.length} POINTS <button onClick={() => setRangePoints(points => points.slice(0, -1))} disabled={!rangePoints.length}>Undo</button><button onClick={finishRangeDrawing}>Finish</button><button onClick={cancelRangeDrawing}>Cancel</button></div> : <div className="placing-banner"><Crosshair size={16}/>{isOwner || visibleCategories.some(c => canAdd(c.name)) ? 'CLICK THE MAP TO SELECT A LOCATION' : 'MAP VIEW ONLY'}{selectedPosition && <button onClick={() => setSelectedPosition(null)}>Clear selection</button>}</div>}
+            {zoneDrawing ? <div className="placing-banner range-banner"><Crosshair size={16}/> DRAWING AREA · {zonePoints.length} POINTS <button onClick={()=>setZonePoints(points=>points.slice(0,-1))} disabled={!zonePoints.length}>Undo</button><button onClick={finishZoneDrawing}>Save area</button><button onClick={cancelZoneDrawing}>Cancel</button></div> : rangeDrawing ? <div className="placing-banner range-banner"><Crosshair size={16}/> DRAWING PIN RANGE · {rangePoints.length} POINTS <button onClick={() => setRangePoints(points => points.slice(0, -1))} disabled={!rangePoints.length}>Undo</button><button onClick={finishRangeDrawing}>Finish</button><button onClick={cancelRangeDrawing}>Cancel</button></div> : <div className="placing-banner"><Crosshair size={16}/>{isOwner || visibleCategories.some(c => canAdd(c.name)) ? 'CLICK THE MAP TO SELECT A LOCATION' : 'MAP VIEW ONLY'}{selectedPosition && <button onClick={() => setSelectedPosition(null)}>Clear selection</button>}</div>}
 
             <div className="map-coord">
               INTERACTIVE CARTOGRAPHY
