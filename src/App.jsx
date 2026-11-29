@@ -1201,7 +1201,7 @@ function App() {
                 </span>
               )}
 
-              {category !== 'Names' && (isOwner || visibleCategories.some(c => canAdd(c.name))) && (
+              {category.toLowerCase() !== 'names' && (isOwner || visibleCategories.some(c => canAdd(c.name))) && (
                 <button
                   className="add-btn"
                   onClick={startNew}
@@ -1232,7 +1232,7 @@ function App() {
             >
               <MapImage src={mapUrl}/>
 
-              <ClickCapture active={rangeDrawing || zoneDrawing || (category !== 'Names' && (isOwner || visibleCategories.some(c => canAdd(c.name))))} onPick={handleMapPick}/>
+              <ClickCapture active={rangeDrawing || zoneDrawing || (category.toLowerCase() !== 'names' && (isOwner || visibleCategories.some(c => canAdd(c.name))))} onPick={handleMapPick}/>
               {zoneDrawing && zonePoints.length > 1 && <Polyline positions={zonePoints.map(point=>[point.y,point.x])} pathOptions={{color:zoneColor,weight:3,dashArray:'7 5'}}/>}
               {canViewZones && combatMode && category.toLowerCase() === 'names' && communicationZones.map(zone => <Polygon key={`zone-${zone.id}`} positions={(zone.coordinates||[]).map(point=>[point.y,point.x])} pathOptions={{color:zone.color,fillColor:zone.color,fillOpacity:0.24,weight:3}}><Popup><div className="popup-content"><b>{zone.name}</b><small>COMMUNICATION AREA</small>{canEditZones && <button onClick={()=>editZone(zone)}>Edit name / colour</button>}{canDeleteZones && <button onClick={()=>removeZone(zone)}>Delete area</button>}</div></Popup></Polygon>)}
               {rangeDrawing && rangePoints.length > 1 && <Polyline positions={rangePoints.map(point => [point.y, point.x])} pathOptions={{ color: '#ff8a24', weight: 3, dashArray: '6 6' }}/>}
