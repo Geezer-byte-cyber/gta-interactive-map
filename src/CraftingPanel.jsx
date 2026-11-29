@@ -4,6 +4,11 @@ import { Plus, X, Save, Trash2, Calculator, Search, ArrowLeft, BookOpen } from '
 
 const emptyRecipe = () => ({ name: '', description: '', output_name: '', output_quantity: 1, is_hidden: false, ingredients: [{ name: '', quantity: 1 }] });
 const numberText = value => Number.isInteger(value) ? String(value) : Number(value.toFixed(3)).toString();
+const matchesWordStarts = (text, query) => {
+  const words = String(text || '').toLowerCase().match(/[a-z0-9]+/g) || [];
+  const terms = String(query || '').toLowerCase().trim().match(/[a-z0-9]+/g) || [];
+  return terms.length > 0 && terms.every(term => words.some(word => word.startsWith(term)));
+};
 
 export default function CraftingPanel({ onClose, permissions = {} }) {
   const [recipes, setRecipes] = useState([]);
@@ -107,7 +112,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
   };
   const visibleRecipes = useMemo(() => recipes.filter(r =>
     (canViewHidden || !r.is_hidden) &&
-    `${r.name} ${r.output_name} ${r.description} ${(r.ingredients || []).map(i => i.name).join(' ')}`.toLowerCase().includes(search.toLowerCase())
+    matchesWordStarts(`${r.name} ${r.output_name} ${r.description} ${(r.ingredients || []).map(i => i.name).join(' ')}`, search)
   ), [recipes, search, canViewHidden]);
 
   const setDraftField = (key, value) => setDraft(current => ({ ...current, [key]: value }));
@@ -178,7 +183,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
                     onKeyDown={e => {
                       if (e.key === 'Escape') setShowRecipeResults(false);
                       if (e.key === 'Enter') {
-                        const match = recipes.find(recipe => recipe.name.toLowerCase().includes(recipeSearch.trim().toLowerCase()));
+                        const match = recipes.find(recipe => matchesWordStarts(recipe.name, recipeSearch));
                         if (match) {
                           e.preventDefault();
                           setSelectedRecipeId(match.id);
@@ -192,7 +197,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
                   {recipeSearch && <button type="button" onClick={() => { setRecipeSearch(''); setSelectedRecipeId(''); setShowRecipeResults(true); }}>Clear</button>}
                 </div>
                 {showRecipeResults && recipeSearch.trim() && <div className="crafting-recipe-results">
-                  {recipes.filter(recipe => recipe.name.toLowerCase().includes(recipeSearch.trim().toLowerCase())).slice(0, 10).map(recipe => <button
+                  {recipes.filter(recipe => matchesWordStarts(recipe.name, recipeSearch)).slice(0, 10).map(recipe => <button
                     type="button"
                     key={recipe.id}
                     onMouseDown={e => e.preventDefault()}
@@ -205,7 +210,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
                   >
                     <span>{recipe.name}</span><small>Select recipe</small>
                   </button>)}
-                  {!recipes.some(recipe => recipe.name.toLowerCase().includes(recipeSearch.trim().toLowerCase())) && <p>No matching recipes found.</p>}
+                  {!recipes.some(recipe => matchesWordStarts(recipe.name, recipeSearch)) && <p>No matching recipes found.</p>}
                 </div>}
               </div>
             </label>
