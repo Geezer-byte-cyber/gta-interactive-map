@@ -965,7 +965,7 @@ function App() {
               <div className="eyebrow">EXPLORE THE WORLD</div>
               <h2>Map directory</h2>
             </div>
-            <span className="count">{category === 'Names' ? communicationZones.length : filtered.length} {category === 'Names' ? 'AREAS' : 'PINS'}</span>
+            <span className="count">{category.toLowerCase() === 'names' ? (combatMode ? communicationZones.length : 0) : filtered.length} {category.toLowerCase() === 'names' ? 'AREAS' : 'PINS'}</span>
           </div>
 
           <label className="search">
@@ -1148,11 +1148,11 @@ function App() {
           )}
 
           <div className="list-heading">
-            {category === 'Names' ? 'COMMUNICATION AREAS' : 'LOCATIONS'} <span>{category === 'Names' ? communicationZones.length : filtered.length}</span>
+            {category.toLowerCase() === 'names' ? 'COMMUNICATION AREAS' : 'LOCATIONS'} <span>{category.toLowerCase() === 'names' ? (combatMode ? communicationZones.length : 0) : filtered.length}</span>
           </div>
 
           <div className="pin-list">
-            {category === 'Names' ? (canViewZones ? communicationZones.map(zone => <div key={zone.id} className="pin-row" style={{display:'flex',alignItems:'center',gap:9}}><span className="pin-dot" style={{background:zone.color}}/><span className="pin-row-copy"><strong>{zone.name}</strong><small>COMMUNICATION AREA</small></span></div>) : <div className="empty">You do not have permission to view communication areas.</div>) : filtered.map(p => (
+            {category.toLowerCase() === 'names' ? (!combatMode ? <div className="empty">Communication areas are only visible in Combat Mode.</div> : canViewZones ? communicationZones.map(zone => <div key={zone.id} className="pin-row" style={{display:'flex',alignItems:'center',gap:9}}><span className="pin-dot" style={{background:zone.color}}/><span className="pin-row-copy"><strong>{zone.name}</strong><small>COMMUNICATION AREA</small></span></div>) : <div className="empty">You do not have permission to view communication areas.</div>) : filtered.map(p => (
               <button
                 className="pin-row"
                 key={p.id}
@@ -1193,9 +1193,9 @@ function App() {
             </div>
 
             <div className="map-tools">
-              {category === 'Names' && canCreateZones && !zoneDrawing && <button className="add-btn" onClick={beginZoneDrawing}><Plus size={16}/> Draw Area</button>}
-              {category === 'Names' && zoneDrawing && <><input value={zoneName} onChange={e=>setZoneName(e.target.value)} placeholder="Area name" aria-label="Area name" style={{maxWidth:150}}/><label style={{color:'#ffad66',fontSize:11}}>Colour <input type="color" value={zoneColor} onChange={e=>setZoneColor(e.target.value)}/></label></>}
-              {category !== 'Names' && (isOwner || visibleCategories.some(c => canAdd(c.name))) && (
+              {category.toLowerCase() === 'names' && combatMode && canCreateZones && !zoneDrawing && <button className="add-btn" onClick={beginZoneDrawing}><Plus size={16}/> Add Area</button>}
+              {category.toLowerCase() === 'names' && combatMode && zoneDrawing && <><input value={zoneName} onChange={e=>setZoneName(e.target.value)} placeholder="Area name" aria-label="Area name" style={{maxWidth:150}}/><label style={{color:'#ffad66',fontSize:11}}>Colour <input type="color" value={zoneColor} onChange={e=>setZoneColor(e.target.value)}/></label></>}
+              {category.toLowerCase() !== 'names' && (isOwner || visibleCategories.some(c => canAdd(c.name))) && (
                 <span style={{ fontSize: 10, color: '#ffad66' }}>
                   {selectedPosition ? 'LOCATION SELECTED' : 'CLICK MAP TO SELECT'}
                 </span>
@@ -1234,7 +1234,7 @@ function App() {
 
               <ClickCapture active={rangeDrawing || zoneDrawing || (category !== 'Names' && (isOwner || visibleCategories.some(c => canAdd(c.name))))} onPick={handleMapPick}/>
               {zoneDrawing && zonePoints.length > 1 && <Polyline positions={zonePoints.map(point=>[point.y,point.x])} pathOptions={{color:zoneColor,weight:3,dashArray:'7 5'}}/>}
-              {canViewZones && category === 'Names' && communicationZones.map(zone => <Polygon key={`zone-${zone.id}`} positions={(zone.coordinates||[]).map(point=>[point.y,point.x])} pathOptions={{color:zone.color,fillColor:zone.color,fillOpacity:0.24,weight:3}}><Popup><div className="popup-content"><b>{zone.name}</b><small>COMMUNICATION AREA</small>{canEditZones && <button onClick={()=>editZone(zone)}>Edit name / colour</button>}{canDeleteZones && <button onClick={()=>removeZone(zone)}>Delete area</button>}</div></Popup></Polygon>)}
+              {canViewZones && combatMode && category.toLowerCase() === 'names' && communicationZones.map(zone => <Polygon key={`zone-${zone.id}`} positions={(zone.coordinates||[]).map(point=>[point.y,point.x])} pathOptions={{color:zone.color,fillColor:zone.color,fillOpacity:0.24,weight:3}}><Popup><div className="popup-content"><b>{zone.name}</b><small>COMMUNICATION AREA</small>{canEditZones && <button onClick={()=>editZone(zone)}>Edit name / colour</button>}{canDeleteZones && <button onClick={()=>removeZone(zone)}>Delete area</button>}</div></Popup></Polygon>)}
               {rangeDrawing && rangePoints.length > 1 && <Polyline positions={rangePoints.map(point => [point.y, point.x])} pathOptions={{ color: '#ff8a24', weight: 3, dashArray: '6 6' }}/>}
               {filtered.filter(p => Array.isArray(p.range_coordinates) && p.range_coordinates.length >= 3 && categories.find(c => c.name === p.category)?.allow_ranges).map(p => <Polygon key={`range-${p.id}`} positions={p.range_coordinates.map(point => [point.y, point.x])} pathOptions={{ color: categoryColor(p.category), fillColor: categoryColor(p.category), fillOpacity: 0.22, weight: 2 }}/>)}
 
