@@ -123,6 +123,12 @@ function App() {
     : permissions;
   const isSignedIn = !!session && !!profile;
   const combatOnlyLocked = !isOwner && effectiveModuleAccess?.can_lock_combat_mode_only === true;
+  const canViewZones = isOwner || effectiveModuleAccess?.can_view_combat_zones === true;
+  const canCreateZones = !isPreview && (isOwner || effectiveModuleAccess?.can_create_combat_zones === true);
+  const canEditZones = !isPreview && (isOwner || effectiveModuleAccess?.can_edit_combat_zones === true);
+  const canDeleteZones = !isPreview && (isOwner || effectiveModuleAccess?.can_delete_combat_zones === true);
+  const namesCategory = categories.some(c => c.name.toLowerCase() === 'names' && visibleCategories.some(v => v.id === c.id));
+
   const hasMapAccess = isOwner || effectiveModuleAccess?.can_view_map === true;
   const hasCraftingAccess = isOwner || effectiveModuleAccess?.can_view_crafting === true;
   const hasOrdersAccess = isOwner || effectiveModuleAccess?.can_view_orders === true;
@@ -315,6 +321,12 @@ function App() {
       setProfile(profileData);
       setPermissions(permissionRows);
       setCategories(categoryData || []);
+      if (profileData.role === 'owner' || moduleData?.can_view_combat_zones === true) {
+        const {data: zones, error: zonesError} = await supabase.from('communication_zones').select('*').order('created_at');
+        if (!alive) return;
+        if (zonesError) setNotice(zonesError.message); else setCommunicationZones(zones || []);
+      } else setCommunicationZones([]);
+
       if (!mapAllowed) { setPins([]); setSelectedPosition(null); setEditing(null); }
 
       // Never leave the Admin Panel open for a non-owner.
@@ -416,7 +428,39 @@ function App() {
     if (zoneDrawing) { setZonePoints(points => [...points, position]); setNotice(`Zone point ${zonePoints.length + 1} added.`); return; }
     pickLocation(position);
   };
-  const beginRangeDrawing = () => { setRangePoints([]); setSelectedPosition(null); setRangeDrawing(true); setNotice('Click the map to add range points. Add at least three, then finish.'); };
+  const beginRangeDrawing = () => {
+  const beginZoneDrawing = () => {
+    if (!canCreateZones) return;
+    setZonePoints([]); setSelectedPosition(null); setZoneName(''); setZoneDrawing(true);
+    setNotice('Click the map to outline the area. Add at least three points, then save.');
+  };
+  const cancelZoneDrawing = () => { setZoneDrawing(false); setZonePoints([]); setZoneName(''); };
+  const finishZoneDrawing = async () => {
+    if (zonePoints.length < 3) { setNotice('An area needs at least three points.'); return; }
+    if (!zoneName.trim()) { setNotice('Enter a name for this area first.'); return; }
+    const { data, error } = await supabase.from('communication_zones')
+      .insert({name:zoneName.trim(), color:zoneColor, coordinates:zonePoints, created_by:session.user.id})
+      .select().single();
+    if (error) { setNotice(error.message); return; }
+    setCommunicationZones(current => [...current, data]);
+    setZoneDrawing(false); setZonePoints([]); setZoneName(''); setNotice('Communication area saved.');
+  };
+  const editZone = async zone => {
+    if (!canEditZones) return;
+    const name = window.prompt('Area name', zone.name);
+    if (name === null) return;
+    const color = window.prompt('Area colour (hex, e.g. #ff8a24)', zone.color);
+    if (color === null) return;
+    if (!name.trim() || !/^#[0-9a-fA-F]{6}$/.test(color.trim())) { setNotice('Enter a name and valid six-digit hex colour.'); return; }
+    const {data,error}=await supabase.from('communication_zones').update({name:name.trim(),color:color.trim()}).eq('id',zone.id).select().single();
+    if(error) setNotice(error.message); else setCommunicationZones(current=>current.map(item=>item.id===zone.id?data:item));
+  };
+  const removeZone = async zone => {
+    if (!canDeleteZones || !window.confirm(`Delete area "${zone.name}"?`)) return;
+    const {error}=await supabase.from('communication_zones').delete().eq('id',zone.id);
+    if(error) setNotice(error.message); else setCommunicationZones(current=>current.filter(item=>item.id!==zone.id));
+  };
+ setRangePoints([]); setSelectedPosition(null); setRangeDrawing(true); setNotice('Click the map to add range points. Add at least three, then finish.'); };
   const finishRangeDrawing = () => {
     if (rangePoints.length < 3) { setNotice('A range needs at least three points before it can be finished.'); return; }
     setField('range_coordinates', rangePoints); setRangeDrawing(false); setNotice('Range shape added to the pin. Save the pin to keep it.');
