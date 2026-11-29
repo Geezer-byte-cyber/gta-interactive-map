@@ -471,7 +471,7 @@ Deno.serve(async (req) => {
       const canViewCrafting = !isCustomerAccount && requested.can_view_crafting === true;
       const moduleRow = {
         user_id: userId,
-        can_view_map: !isCustomerAccount && requested.can_view_map === true,
+        can_view_map: requested.can_view_map === true,
         can_view_crafting: canViewCrafting,
         can_add_recipes: canViewCrafting && requested.can_add_recipes === true,
         can_edit_recipes: canViewCrafting && requested.can_edit_recipes === true,
@@ -493,7 +493,7 @@ Deno.serve(async (req) => {
         can_create_combat_zones: !isCustomerAccount && requested.can_view_combat_zones === true && requested.can_create_combat_zones === true,
         can_edit_combat_zones: !isCustomerAccount && requested.can_view_combat_zones === true && requested.can_edit_combat_zones === true,
         can_delete_combat_zones: !isCustomerAccount && requested.can_view_combat_zones === true && requested.can_delete_combat_zones === true,
-        can_lock_combat_mode_only: !isCustomerAccount && requested.can_lock_combat_mode_only === true,
+        can_lock_combat_mode_only: requested.can_lock_combat_mode_only === true,
       };
       const { error: moduleSaveError } = await admin
         .from("user_module_permissions")
