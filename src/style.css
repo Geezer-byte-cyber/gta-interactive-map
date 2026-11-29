@@ -1574,3 +1574,21 @@ button {
 .range-toggle:has(.combat-switch-track)>input:disabled{cursor:not-allowed}
 .combat-switch-hint{flex-basis:100%;padding-right:62px;color:#a99a8d;font-size:10px;line-height:1.4}
 @media(max-width:650px){.range-toggle:has(.combat-switch-track){min-height:58px}}
+
+
+/* Unified Knox HQ toggle controls and alignment pass */
+input[type="checkbox"]:not(.range-toggle input) {
+  appearance:none;-webkit-appearance:none;position:relative;flex:0 0 40px;width:40px;min-width:40px;height:23px;min-height:23px;margin:0 3px 0 0;padding:0;border:1px solid #694522;border-radius:999px;background:#30241a;box-shadow:inset 0 1px 3px #0008;cursor:pointer;vertical-align:middle;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+input[type="checkbox"]:not(.range-toggle input)::after {content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:#c4ad98;box-shadow:0 1px 4px #0009;transition:transform .18s ease,background .18s ease}
+input[type="checkbox"]:not(.range-toggle input):checked {background:#e87516;border-color:#ff9a3c;box-shadow:0 0 0 2px #ff8a241c,inset 0 1px 3px #0005}
+input[type="checkbox"]:not(.range-toggle input):checked::after {transform:translateX(17px);background:#fff7ed}
+input[type="checkbox"]:not(.range-toggle input):focus-visible {outline:2px solid #ffad66;outline-offset:3px}
+input[type="checkbox"]:not(.range-toggle input):disabled {opacity:.45;cursor:not-allowed}
+.admin-panel label:has(input[type="checkbox"]),.customer-portal-toggle,.storage-boxed-check,.recipe-hidden-toggle {display:flex;align-items:center;gap:10px}
+.admin-panel label:has(input[type="checkbox"]) input[type="checkbox"],.customer-portal-toggle input[type="checkbox"],.storage-boxed-check input[type="checkbox"],.recipe-hidden-toggle input[type="checkbox"] {flex-shrink:0}
+.admin-panel .permission-grid,.admin-panel .module-permissions,.admin-panel .category-permissions {align-items:stretch}
+.admin-panel .permission-grid>*,.admin-panel .module-permissions>*,.admin-panel .category-permissions>* {min-width:0;box-sizing:border-box}
+button,input,select,textarea {font-family:inherit}
+input:not([type="checkbox"]),select,textarea {box-sizing:border-box;max-width:100%}
+@media(max-width:700px){.admin-panel label:has(input[type="checkbox"]){min-height:38px}.customer-portal-toggle,.storage-boxed-check,.recipe-hidden-toggle{align-items:flex-start}}
