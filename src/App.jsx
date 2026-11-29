@@ -43,7 +43,7 @@ function ZoneNameLabel({ zone }) {
   }, [map, zone.coordinates, zone.name]);
   return (
     <Tooltip permanent direction="center" className="communication-zone-label" opacity={layout.visible ? 1 : 0}>
-      <span style={{ display: layout.visible ? 'block' : 'none', maxWidth: layout.width, fontSize: layout.fontSize, color: zone.color, lineHeight: 1.15, overflowWrap: 'anywhere', textAlign: 'center' }}>{zone.name}</span>
+      <span style={{ display: layout.visible ? 'block' : 'none', maxWidth: layout.width, boxSizing: 'border-box', padding: '3px 6px', borderRadius: 4, background: zone.color, color: '#fff', fontSize: layout.fontSize, fontWeight: 800, lineHeight: 1.15, overflowWrap: 'anywhere', textAlign: 'center', textShadow: '0 1px 2px rgba(0,0,0,.8)' }}>{zone.name}</span>
     </Tooltip>
   );
 }
