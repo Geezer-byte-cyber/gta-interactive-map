@@ -92,7 +92,9 @@ function App() {
   const [categoryName, setCategoryName] = useState('');
   const [editingColor, setEditingColor] = useState('#ff8a24');
   const [newAllowRanges, setNewAllowRanges] = useState(false);
+  const [newCombatOnly, setNewCombatOnly] = useState(false);
   const [editingAllowRanges, setEditingAllowRanges] = useState(false);
+  const [editingCombatOnly, setEditingCombatOnly] = useState(false);
   const [rangeDrawing, setRangeDrawing] = useState(false);
   const [rangePoints, setRangePoints] = useState([]);
   const [combatMode, setCombatMode] = useState(false);
@@ -146,7 +148,8 @@ function App() {
   const visibleCategories = useMemo(
     () => categories.filter(c =>
       (isOwner || effectivePermissions.some(p => p.category_id === c.id)) &&
-      (!combatMode || c.show_in_combat_mode === true)
+      (!combatMode || c.show_in_combat_mode === true) &&
+      (combatMode || c.combat_only !== true)
     ),
     [categories, effectivePermissions, isOwner, isPreview, combatMode]
   );
@@ -163,7 +166,7 @@ function App() {
   }, [activeSection, session?.user?.id, profile, isPreview]);
 
   const visiblePins = useMemo(
-    () => pins.filter(p => canView(p.category) && !hiddenCategoryIds.includes(categories.find(c => c.name === p.category)?.id)),
+    () => pins.filter(p => canView(p.category) && categories.find(c => c.name === p.category)?.name !== 'Names' && !(categories.find(c => c.name === p.category)?.combat_only === true && !combatMode) && !hiddenCategoryIds.includes(categories.find(c => c.name === p.category)?.id)),
     [pins, effectivePermissions, isOwner, categories, hiddenCategoryIds]
   );
 
@@ -673,7 +676,7 @@ function App() {
 
     const { error } = await supabase
       .from('map_categories')
-      .insert({ name, color: newColor, allow_ranges: newAllowRanges });
+      .insert({ name, color: newColor, allow_ranges: newAllowRanges, combat_only: newCombatOnly });
 
     if (error) {
       setNotice(error.message);
@@ -682,6 +685,7 @@ function App() {
 
     setNewCategory('');
     setNewAllowRanges(false);
+    setNewCombatOnly(false);
     setNotice(`Category "${name}" created.`);
     await loadCategories();
   };
@@ -691,6 +695,7 @@ function App() {
     setCategoryName(c.name);
     setEditingColor(c.color);
     setEditingAllowRanges(!!c.allow_ranges);
+    setEditingCombatOnly(!!c.combat_only);
   };
 
   const saveCategoryEdit = async (id, oldName) => {
@@ -722,7 +727,7 @@ function App() {
 
     const { error } = await supabase
       .from('map_categories')
-      .update({ name, color: editingColor, allow_ranges: editingAllowRanges })
+      .update({ name, color: editingColor, allow_ranges: editingAllowRanges, combat_only: editingCombatOnly })
       .eq('id', id);
 
     if (error) {
@@ -1003,6 +1008,7 @@ function App() {
                       />
                     </label>
                     <label className="range-toggle"><input type="checkbox" checked={newAllowRanges} onChange={e => setNewAllowRanges(e.target.checked)}/> Allow individual pin ranges</label>
+                    <label className="range-toggle"><input type="checkbox" checked={newCombatOnly} onChange={e => setNewCombatOnly(e.target.checked)}/> Only visible in Combat Mode</label>
                     <button className="primary" type="submit">
                       <Plus size={14}/> Create category
                     </button>
@@ -1034,6 +1040,7 @@ function App() {
                             />
                           </label>
                           <label className="range-toggle"><input type="checkbox" checked={editingAllowRanges} onChange={e => setEditingAllowRanges(e.target.checked)}/> Allow individual pin ranges</label>
+                          <label className="range-toggle"><input type="checkbox" checked={editingCombatOnly} onChange={e => setEditingCombatOnly(e.target.checked)}/> Only visible in Combat Mode</label>
                           <div style={{ display: 'flex', gap: 6 }}>
                             <button
                               className="small-btn"
@@ -1146,7 +1153,7 @@ function App() {
                 </span>
               )}
 
-              {(isOwner || visibleCategories.some(c => canAdd(c.name))) && (
+              {category !== 'Names' && (isOwner || visibleCategories.some(c => canAdd(c.name))) && (
                 <button
                   className="add-btn"
                   onClick={startNew}
