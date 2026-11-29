@@ -306,10 +306,10 @@ export default function AdminPanel({ onClose, onPreview }) {
   };
 
   return (
-    <div style={panelStyle} onMouseDown={e => {
+    <div className="admin-panel-backdrop" style={panelStyle} onMouseDown={e => {
       if (e.target === e.currentTarget) onClose();
     }}>
-      <div style={cardStyle}>
+      <div className="admin-panel-card" style={cardStyle}>
         <div style={{
           display: 'flex',
           justifyContent: 'space-between',
