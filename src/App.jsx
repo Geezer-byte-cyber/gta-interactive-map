@@ -428,7 +428,6 @@ function App() {
     if (zoneDrawing) { setZonePoints(points => [...points, position]); setNotice(`Zone point ${zonePoints.length + 1} added.`); return; }
     pickLocation(position);
   };
-  const beginRangeDrawing = () => {
   const beginZoneDrawing = () => {
     if (!canCreateZones) return;
     setZonePoints([]); setSelectedPosition(null); setZoneName(''); setZoneDrawing(true);
@@ -439,7 +438,7 @@ function App() {
     if (zonePoints.length < 3) { setNotice('An area needs at least three points.'); return; }
     if (!zoneName.trim()) { setNotice('Enter a name for this area first.'); return; }
     const { data, error } = await supabase.from('communication_zones')
-      .insert({name:zoneName.trim(), color:zoneColor, coordinates:zonePoints, created_by:session.user.id})
+      .insert({ name: zoneName.trim(), color: zoneColor, coordinates: zonePoints, created_by: session.user.id })
       .select().single();
     if (error) { setNotice(error.message); return; }
     setCommunicationZones(current => [...current, data]);
@@ -452,15 +451,17 @@ function App() {
     const color = window.prompt('Area colour (hex, e.g. #ff8a24)', zone.color);
     if (color === null) return;
     if (!name.trim() || !/^#[0-9a-fA-F]{6}$/.test(color.trim())) { setNotice('Enter a name and valid six-digit hex colour.'); return; }
-    const {data,error}=await supabase.from('communication_zones').update({name:name.trim(),color:color.trim()}).eq('id',zone.id).select().single();
-    if(error) setNotice(error.message); else setCommunicationZones(current=>current.map(item=>item.id===zone.id?data:item));
+    const { data, error } = await supabase.from('communication_zones').update({ name: name.trim(), color: color.trim() }).eq('id', zone.id).select().single();
+    if (error) setNotice(error.message);
+    else setCommunicationZones(current => current.map(item => item.id === zone.id ? data : item));
   };
   const removeZone = async zone => {
     if (!canDeleteZones || !window.confirm(`Delete area "${zone.name}"?`)) return;
-    const {error}=await supabase.from('communication_zones').delete().eq('id',zone.id);
-    if(error) setNotice(error.message); else setCommunicationZones(current=>current.filter(item=>item.id!==zone.id));
+    const { error } = await supabase.from('communication_zones').delete().eq('id', zone.id);
+    if (error) setNotice(error.message);
+    else setCommunicationZones(current => current.filter(item => item.id !== zone.id));
   };
- setRangePoints([]); setSelectedPosition(null); setRangeDrawing(true); setNotice('Click the map to add range points. Add at least three, then finish.'); };
+  const beginRangeDrawing = () => { setRangePoints([]); setSelectedPosition(null); setRangeDrawing(true); setNotice('Click the map to add range points. Add at least three, then finish.'); };
   const finishRangeDrawing = () => {
     if (rangePoints.length < 3) { setNotice('A range needs at least three points before it can be finished.'); return; }
     setField('range_coordinates', rangePoints); setRangeDrawing(false); setNotice('Range shape added to the pin. Save the pin to keep it.');
