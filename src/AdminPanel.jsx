@@ -582,11 +582,11 @@ export default function AdminPanel({ onClose, onPreview }) {
                 </div>
                 <div style={{ border: '1px solid #59391f', borderRadius: 6, padding: 12, margin: '14px 0' }}>
                   <h4 style={{ margin: '0 0 10px', color: '#ffad66' }}>Combat communication zones</h4>
-                  <p style={{ fontSize: 12, color: '#b9a99a' }}>Choose what this user can do with shared named map zones.</p>
+                  <p style={{ fontSize: 12, color: '#b9a99a' }}>Choose whether this user can view, add, edit or delete communication areas in Combat Mode.</p>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 8 }}>
                     {[
                       ['can_view_combat_zones','View zones'],
-                      ['can_create_combat_zones','Create zones'],
+                      ['can_create_combat_zones','Add areas'],
                       ['can_edit_combat_zones','Edit zones'],
                       ['can_delete_combat_zones','Delete zones']
                     ].map(([key,label]) => <label key={key} style={{display:'flex',alignItems:'center',gap:8,fontSize:12}}>
