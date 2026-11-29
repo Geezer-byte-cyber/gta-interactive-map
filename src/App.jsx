@@ -172,8 +172,8 @@ function App() {
   }, [activeSection, session?.user?.id, profile, isPreview]);
 
   const visiblePins = useMemo(
-    () => pins.filter(p => canView(p.category) && categories.find(c => c.name === p.category)?.name !== 'Names' && !(categories.find(c => c.name === p.category)?.combat_only === true && !combatMode) && !hiddenCategoryIds.includes(categories.find(c => c.name === p.category)?.id)),
-    [pins, effectivePermissions, isOwner, categories, hiddenCategoryIds]
+    () => pins.filter(p => canView(p.category) && categories.find(c => c.name === p.category)?.name?.toLowerCase() !== 'names' && !(categories.find(c => c.name === p.category)?.combat_only === true && !combatMode) && !hiddenCategoryIds.includes(categories.find(c => c.name === p.category)?.id)),
+    [pins, effectivePermissions, isOwner, categories, hiddenCategoryIds, combatMode]
   );
 
   const filtered = useMemo(() =>
@@ -966,7 +966,7 @@ function App() {
               <div className="eyebrow">EXPLORE THE WORLD</div>
               <h2>Map directory</h2>
             </div>
-            <span className="count">{filtered.length} PINS</span>
+            <span className="count">{category === 'Names' ? communicationZones.length : filtered.length} {category === 'Names' ? 'AREAS' : 'PINS'}</span>
           </div>
 
           <label className="search">
@@ -1156,7 +1156,7 @@ function App() {
           )}
 
           <div className="list-heading">
-            LOCATIONS <span>{filtered.length}</span>
+            {category === 'Names' ? 'COMMUNICATION AREAS' : 'LOCATIONS'} <span>{category === 'Names' ? communicationZones.length : filtered.length}</span>
           </div>
 
           <div className="pin-list">
