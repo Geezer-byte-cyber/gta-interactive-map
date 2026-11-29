@@ -325,10 +325,7 @@ function App() {
     return () => {
       alive = false;
     };
-  // Load account access only when the signed-in user changes. Supabase rotates
-  // access tokens when a tab resumes; depending on the whole session object here
-  // would unnecessarily reload profile, permissions, categories and map pins.
-  }, [session?.user?.id]);
+  }, [session]);
 
   useEffect(() => {
     if (!isSignedIn || !hasMapAccess) return;
