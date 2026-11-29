@@ -1,7 +1,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  MapContainer, ImageOverlay, Marker, Polygon, Polyline, Popup, Tooltip, useMapEvents
+  MapContainer, ImageOverlay, Marker, Polygon, Polyline, Popup, Tooltip, useMap, useMapEvents
 } from 'react-leaflet';
 import L from 'leaflet';
 import { supabase, configured } from './supabase';
@@ -20,6 +20,33 @@ const MAP_WIDTH = 5944;
 const MAP_HEIGHT = 8075;
 
 const bounds = [[0, 0], [MAP_HEIGHT, MAP_WIDTH]];
+
+function ZoneNameLabel({ zone }) {
+  const map = useMap();
+  const [layout, setLayout] = useState({ width: 120, fontSize: 12, visible: true });
+  useEffect(() => {
+    const update = () => {
+      const points = (zone.coordinates || []).map(p => map.project([p.y, p.x], map.getZoom()));
+      if (!points.length) { setLayout(v => ({ ...v, visible: false })); return; }
+      const xs = points.map(p => p.x), ys = points.map(p => p.y);
+      const width = Math.max(...xs) - Math.min(...xs);
+      const height = Math.max(...ys) - Math.min(...ys);
+      const availableWidth = Math.max(0, Math.min(width * 0.78, height * 2.2));
+      const fontSize = Math.max(7, Math.min(14, availableWidth / Math.max(5, zone.name.length * 0.62)));
+      setLayout({ width: availableWidth, fontSize, visible: width >= 28 && height >= 14 && availableWidth >= 24 });
+    };
+    update();
+    map.on('zoomend', update);
+    map.on('moveend', update);
+    map.on('resize', update);
+    return () => { map.off('zoomend', update); map.off('moveend', update); map.off('resize', update); };
+  }, [map, zone.coordinates, zone.name]);
+  return (
+    <Tooltip permanent direction="center" className="communication-zone-label" opacity={layout.visible ? 1 : 0}>
+      <span style={{ display: layout.visible ? 'block' : 'none', maxWidth: layout.width, fontSize: layout.fontSize, color: zone.color, lineHeight: 1.15, overflowWrap: 'anywhere', textAlign: 'center' }}>{zone.name}</span>
+    </Tooltip>
+  );
+}
 
 const blank = {
   title: '',
@@ -1235,7 +1262,7 @@ function App() {
 
               <ClickCapture active={rangeDrawing || zoneDrawing || (category.toLowerCase() !== 'names' && (isOwner || visibleCategories.some(c => canAdd(c.name))))} onPick={handleMapPick}/>
               {zoneDrawing && zonePoints.length > 1 && <Polyline positions={zonePoints.map(point=>[point.y,point.x])} pathOptions={{color:zoneColor,weight:3,dashArray:'7 5'}}/>}
-              {canViewZones && combatMode && communicationZones.map(zone => <Polygon key={`zone-${zone.id}`} positions={(zone.coordinates||[]).map(point=>[point.y,point.x])} pathOptions={{color:zone.color,fillColor:zone.color,fillOpacity:0.24,weight:3}}><Tooltip permanent direction="center" className="communication-zone-label">{zone.name}</Tooltip><Popup><div className="popup-content"><b>{zone.name}</b><small>COMMUNICATION AREA</small>{canEditZones && <button onClick={()=>editZone(zone)}>Edit name / colour</button>}{canDeleteZones && <button onClick={()=>removeZone(zone)}>Delete area</button>}</div></Popup></Polygon>)}
+              {canViewZones && combatMode && communicationZones.map(zone => <Polygon key={`zone-${zone.id}`} positions={(zone.coordinates||[]).map(point=>[point.y,point.x])} pathOptions={{color:zone.color,fillColor:zone.color,fillOpacity:0.24,weight:3}}><ZoneNameLabel zone={zone} /><Popup><div className="popup-content"><b>{zone.name}</b><small>COMMUNICATION AREA</small>{canEditZones && <button onClick={()=>editZone(zone)}>Edit name / colour</button>}{canDeleteZones && <button onClick={()=>removeZone(zone)}>Delete area</button>}</div></Popup></Polygon>)}
               {rangeDrawing && rangePoints.length > 1 && <Polyline positions={rangePoints.map(point => [point.y, point.x])} pathOptions={{ color: '#ff8a24', weight: 3, dashArray: '6 6' }}/>}
               {filtered.filter(p => Array.isArray(p.range_coordinates) && p.range_coordinates.length >= 3 && categories.find(c => c.name === p.category)?.allow_ranges).map(p => <Polygon key={`range-${p.id}`} positions={p.range_coordinates.map(point => [point.y, point.x])} pathOptions={{ color: categoryColor(p.category), fillColor: categoryColor(p.category), fillOpacity: 0.22, weight: 2 }}/>)}
 
