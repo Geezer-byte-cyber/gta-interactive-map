@@ -1626,3 +1626,11 @@ input:not([type="checkbox"]),select,textarea {box-sizing:border-box;max-width:10
  .category-manager-controls>span:not(.swatch){font-size:12px!important}
  .category-manager-controls>label{font-size:9px!important}
 }
+
+/* Collapsible pinned-items controls in storage inventory */
+.storage-pinned-details{padding:11px 13px;background:#100c09;border:1px solid #59391f;border-radius:6px}
+.storage-pinned-details>summary{display:flex;align-items:center;gap:7px;cursor:pointer;list-style:none;color:#ffad66;font-size:12px;font-weight:700}
+.storage-pinned-details>summary::-webkit-details-marker{display:none}
+.storage-pinned-details>summary span{margin-left:auto;color:#a99889;font-size:10px;font-weight:500}
+.storage-pinned-details[open]>summary{margin-bottom:10px}
+.storage-pinned-details .storage-add-form{margin-top:0;padding:0;background:transparent;border:0}
