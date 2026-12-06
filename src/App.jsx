@@ -9,6 +9,7 @@ import AdminPanel from './AdminPanel';
 import CraftingPanel from './CraftingPanel';
 import OrdersPanel from './OrdersPanel';
 import CataloguePanel from './CataloguePanel';
+import CalculatorPanel from './CalculatorPanel';
 import StoragesPanel from './StoragesPanel';
 import {
   Search, Plus, LogOut, X, Save, Trash2,
@@ -159,6 +160,7 @@ function App() {
   const hasCraftingAccess = isOwner || effectiveModuleAccess?.can_view_crafting === true;
   const hasOrdersAccess = isOwner || effectiveModuleAccess?.can_view_orders === true;
   const hasCatalogueAccess = isOwner || effectiveModuleAccess?.can_view_catalogue === true;
+  const hasCalculatorAccess = isOwner || effectiveModuleAccess?.can_view_calculator === true;
   const hasStoragesAccess = isOwner || (effectiveProfile?.account_type === 'knox' && effectiveModuleAccess?.can_view_storages === true);
   const hasOwnOrdersAccess = isOwner || effectiveModuleAccess?.can_view_own_orders === true;
 
@@ -287,7 +289,7 @@ function App() {
             .select('category_id, can_add, can_edit, can_delete')
             .eq('user_id', session.user.id),
           supabase.from('user_module_permissions')
-            .select('can_view_map, can_lock_combat_mode_only, can_view_crafting, can_add_recipes, can_edit_recipes, can_delete_recipes, can_view_hidden_recipes, can_view_recipe_library, can_view_orders, can_create_orders, can_edit_orders, can_delete_orders, can_manage_customers, can_view_own_orders, can_override_order_prices, can_view_catalogue, can_view_storages, can_add_storages, can_edit_storages, can_delete_storages, can_view_combat_zones, can_create_combat_zones, can_edit_combat_zones, can_delete_combat_zones')
+            .select('can_view_map, can_lock_combat_mode_only, can_view_crafting, can_add_recipes, can_edit_recipes, can_delete_recipes, can_view_hidden_recipes, can_view_recipe_library, can_view_orders, can_create_orders, can_edit_orders, can_delete_orders, can_manage_customers, can_view_own_orders, can_override_order_prices, can_view_catalogue, can_view_calculator, can_view_storages, can_add_storages, can_edit_storages, can_delete_storages, can_view_combat_zones, can_create_combat_zones, can_edit_combat_zones, can_delete_combat_zones')
             .eq('user_id', session.user.id).maybeSingle()
         ]);
 
@@ -304,7 +306,7 @@ function App() {
         return;
       }
 
-      const access = moduleData || { can_lock_combat_mode_only: false, can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_recipe_library: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false, can_override_order_prices: false, can_view_catalogue: false, can_view_storages: false, can_add_storages: false, can_edit_storages: false, can_delete_storages: false, can_view_combat_zones: false, can_create_combat_zones: false, can_edit_combat_zones: false, can_delete_combat_zones: false };
+      const access = moduleData || { can_lock_combat_mode_only: false, can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_recipe_library: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false, can_override_order_prices: false, can_view_catalogue: false, can_view_calculator: false, can_view_storages: false, can_add_storages: false, can_edit_storages: false, can_delete_storages: false, can_view_combat_zones: false, can_create_combat_zones: false, can_edit_combat_zones: false, can_delete_combat_zones: false };
       setModuleAccess(access);
       if (profileData.role !== 'owner' && access.can_lock_combat_mode_only === true) { setCombatMode(true); setCategory('All'); setActiveSection('map'); }
       const mapAllowed = profileData.role === 'owner' || access.can_view_map === true || access.can_lock_combat_mode_only === true;
@@ -313,7 +315,8 @@ function App() {
         crafting: profileData.role === 'owner' || access.can_view_crafting === true,
         storages: profileData.role === 'owner' || (profileData.account_type === 'knox' && access.can_view_storages === true),
         orders: profileData.role === 'owner' || access.can_view_orders === true || access.can_view_own_orders === true,
-        catalogue: profileData.role === 'owner' || access.can_view_catalogue === true
+        catalogue: profileData.role === 'owner' || access.can_view_catalogue === true,
+        calculator: profileData.role === 'owner' || access.can_view_calculator === true
       };
       let savedSection = '';
       try {
@@ -325,7 +328,7 @@ function App() {
         if (savedSection && allowedSections[savedSection]) return savedSection;
         if (current && allowedSections[current]) return current;
         if (allowedSections.map) return 'map';
-        return ['crafting', 'storages', 'orders', 'catalogue'].find(section => allowedSections[section]) || '';
+        return ['crafting', 'storages', 'orders', 'catalogue', 'calculator'].find(section => allowedSections[section]) || '';
       });
 
       const { data: categoryData, error: categoryError } = mapAllowed
@@ -950,11 +953,12 @@ function App() {
 
         <div className="top-actions">
           {hasCatalogueAccess && <button className={activeSection === 'catalogue' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('catalogue')}>Catalogue</button>}
+          {hasCalculatorAccess && <button className={activeSection === 'calculator' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('calculator')}>Calculator</button>}
           {(hasOrdersAccess || hasOwnOrdersAccess) && <button className={activeSection === 'orders' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('orders')}>Orders</button>}
           {hasCraftingAccess && <button className={activeSection === 'crafting' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('crafting')}>Crafting</button>}
           {hasStoragesAccess && <button className={activeSection === 'storages' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('storages')}>Storages</button>}
           {hasMapAccess && <button className={activeSection === 'map' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('map')}>Map</button>}
-          <span className="live-dot">{activeSection === 'crafting' ? 'WORKSHOP ONLINE' : activeSection === 'orders' ? 'ORDER DESK ONLINE' : activeSection === 'catalogue' ? 'CATALOGUE ONLINE' : activeSection === 'storages' ? 'STORAGES ONLINE' : activeSection === 'map' ? 'MAP ONLINE' : 'ACCOUNT ONLINE'}</span>
+          <span className="live-dot">{activeSection === 'crafting' ? 'WORKSHOP ONLINE' : activeSection === 'orders' ? 'ORDER DESK ONLINE' : activeSection === 'catalogue' ? 'CATALOGUE ONLINE' : activeSection === 'calculator' ? 'CALCULATOR ONLINE' : activeSection === 'storages' ? 'STORAGES ONLINE' : activeSection === 'map' ? 'MAP ONLINE' : 'ACCOUNT ONLINE'}</span>
           <span style={{ color: '#ffad66', fontSize: 11 }}>
             {isPreview ? `PREVIEW: ${effectiveProfile.username}` : isOwner ? 'OWNER' : `SIGNED IN: ${profile.username}`} {effectiveProfile?.account_type === 'customer' && <span className="account-type-badge customer-badge">CUSTOMER</span>} {effectiveProfile?.account_type === 'knox' && <span className="account-type-badge knox-badge">KNOX</span>}
           </span>
@@ -977,7 +981,9 @@ function App() {
 
       {isPreview && <div style={{position:'fixed',zIndex:2500,top:76,left:'50%',transform:'translateX(-50%)',background:'#382517',border:'1px solid #ff8a24',borderRadius:6,padding:'9px 14px',color:'#fff',display:'flex',alignItems:'center',gap:12,boxShadow:'0 5px 20px #0009'}}><strong>READ-ONLY PREVIEW · {effectiveProfile.username}</strong><button className="outline-btn" onClick={() => { setPreviewUser(null); setActiveSection('map'); }}>Exit preview</button></div>}
 
-      {activeSection === 'catalogue' && hasCatalogueAccess ? (
+      {activeSection === 'calculator' && hasCalculatorAccess ? (
+        <CalculatorPanel onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasCatalogueAccess ? 'catalogue' : (hasCraftingAccess ? 'crafting' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : ''))))} />
+      ) : activeSection === 'catalogue' && hasCatalogueAccess ? (
         <CataloguePanel isOwner={isOwner} previewReadOnly={isPreview} previewCategories={previewUser?.cataloguePermissions} onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasCraftingAccess ? 'crafting' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : '')))} />
       ) : activeSection === 'crafting' && hasCraftingAccess ? (
         <CraftingPanel permissions={{ isOwner, canAdd: (!isPreview && effectiveModuleAccess?.can_add_recipes), canEdit: (!isPreview && effectiveModuleAccess?.can_edit_recipes), canDelete: (!isPreview && effectiveModuleAccess?.can_delete_recipes), canViewHidden: effectiveModuleAccess?.can_view_hidden_recipes, canViewLibrary: effectiveModuleAccess?.can_view_recipe_library }} onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : ''))} />
@@ -1350,7 +1356,7 @@ function App() {
 
       {/* The Admin Panel is rendered only when the signed-in profile is the owner. */}
       {isOwner && adminOpen && (
-        <AdminPanel onClose={() => setAdminOpen(false)} onPreview={user => { setPreviewUser(user); setAdminOpen(false); setActiveSection(user.moduleAccess?.can_view_catalogue ? 'catalogue' : user.moduleAccess?.can_view_orders || user.moduleAccess?.can_view_own_orders ? 'orders' : user.moduleAccess?.can_view_crafting ? 'crafting' : user.moduleAccess?.can_view_storages ? 'storages' : 'map'); }} />
+        <AdminPanel onClose={() => setAdminOpen(false)} onPreview={user => { setPreviewUser(user); setAdminOpen(false); setActiveSection(user.moduleAccess?.can_view_calculator ? 'calculator' : user.moduleAccess?.can_view_catalogue ? 'catalogue' : user.moduleAccess?.can_view_orders || user.moduleAccess?.can_view_own_orders ? 'orders' : user.moduleAccess?.can_view_crafting ? 'crafting' : user.moduleAccess?.can_view_storages ? 'storages' : 'map'); }} />
       )}
 
       {editing !== null && !rangeDrawing && (
