@@ -534,6 +534,49 @@ Deno.serve(async (req) => {
       return respond({ success: true });
     }
 
+    // CHANGE USERNAME (OWNER ONLY)
+    if (action === "updateUsername") {
+      if (ownerProfile?.role !== "owner") {
+        return fail("Only the owner can change usernames", 403);
+      }
+
+      const userId = String(body.userId || "");
+      const username = String(body.username || "").trim();
+
+      if (!userId) return fail("Missing user ID");
+      if (!validUsername(username)) {
+        return fail("Username must be 3–24 characters: letters, numbers or underscores");
+      }
+
+      const { data: target, error: targetError } = await admin
+        .from("user_profiles")
+        .select("role")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (targetError || !target) return fail("User not found", 404);
+      if (target.role === "owner") return fail("The owner username cannot be changed here");
+
+      const { data: existing, error: existingError } = await admin
+        .from("user_profiles")
+        .select("user_id")
+        .eq("username", username)
+        .maybeSingle();
+
+      if (existingError) return fail("Could not check username availability", 500);
+      if (existing && existing.user_id !== userId) {
+        return fail("That username is already in use");
+      }
+
+      const { error: updateError } = await admin
+        .from("user_profiles")
+        .update({ username })
+        .eq("user_id", userId);
+
+      if (updateError) return fail(updateError.message);
+      return respond({ success: true });
+    }
+
     // CHANGE USER PASSWORD
     if (action === "updatePassword") {
       const userId = String(body.userId || "");
