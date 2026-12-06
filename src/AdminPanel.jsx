@@ -180,9 +180,9 @@ export default function AdminPanel({ onClose, onPreview }) {
   const createUser = async (e) => {
     e.preventDefault();
 
-    const username = newUsername.trim().toLowerCase();
+    const username = newUsername.trim();
 
-    if (!/^[a-z0-9_]{3,24}$/.test(username)) {
+    if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) {
       setNotice('Username must be 3–24 characters using letters, numbers or underscores.');
       return;
     }
