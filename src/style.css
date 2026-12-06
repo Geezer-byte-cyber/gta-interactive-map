@@ -1634,3 +1634,36 @@ input:not([type="checkbox"]),select,textarea {box-sizing:border-box;max-width:10
 .storage-pinned-details>summary span{margin-left:auto;color:#a99889;font-size:10px;font-weight:500}
 .storage-pinned-details[open]>summary{margin-bottom:10px}
 .storage-pinned-details .storage-add-form{margin-top:0;padding:0;background:transparent;border:0}
+
+
+/* External catalogue price calculator */
+.calculator-page{min-height:calc(100vh - 82px);padding:30px clamp(16px,4vw,58px);background:#100c09;color:#f5eee8}
+.calculator-wrap{max-width:1250px;margin:0 auto}
+.calculator-external-notice{padding:14px 16px;margin:0 auto 22px;border:1px solid #a85d24;border-left:4px solid #ff8a24;border-radius:6px;background:#2a190e;color:#ffd0a5;font-size:12px;font-weight:800;letter-spacing:.5px;line-height:1.55}
+.calculator-external-notice span{display:block;margin-top:3px;color:#d9b99f;font-size:11px;font-weight:500;letter-spacing:0}
+.calculator-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.85fr);gap:18px;align-items:start}
+.calculator-panel{background:#17110d;border:1px solid #59391f;border-radius:7px;padding:17px}
+.calculator-panel h3{font:700 23px 'Barlow Condensed',sans-serif;color:#ffad66;margin:0 0 12px}
+.calculator-controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:13px}
+.calculator-controls .search{flex:1;min-width:180px}
+.calculator-controls select{background:#0c0907;color:#f3eae3;border:1px solid #59351e;border-radius:4px;padding:9px;min-width:150px}
+.calculator-item-list{display:grid;gap:7px;max-height:620px;overflow:auto}
+.calculator-item{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #49301e;border-radius:5px;background:#100d0a}
+.calculator-item-copy{min-width:0;flex:1}
+.calculator-item-copy strong{display:block;color:#f5eee8;font-size:12px}
+.calculator-item-copy small{display:block;color:#a99a8d;font-size:10px;margin-top:3px}
+.calculator-item-price{color:#ffad66;font-size:12px;font-weight:800;white-space:nowrap}
+.calculator-item .outline-btn{padding:7px 9px;white-space:nowrap}
+.calculator-menu-title{width:100%;background:#0c0907;color:#f3eae3;border:1px solid #59351e;border-radius:4px;padding:10px;margin-bottom:12px}
+.calculator-menu-lines{display:grid;gap:8px}
+.calculator-menu-line{display:grid;grid-template-columns:minmax(0,1fr) 70px auto auto;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #382316}
+.calculator-menu-line strong{font-size:11px;display:block}
+.calculator-menu-line small{font-size:10px;color:#a99a8d}
+.calculator-menu-line input{width:70px;background:#0c0907;color:#fff;border:1px solid #59351e;border-radius:4px;padding:8px;text-align:center}
+.calculator-line-total{color:#ffad66;font-size:12px;font-weight:800;white-space:nowrap}
+.calculator-remove{border:1px solid #70402b;background:#2a130f;color:#ffb6a7;border-radius:4px;padding:7px;display:grid;place-items:center}
+.calculator-total{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;padding:16px;background:#2a190e;border:1px solid #8a4c20;border-radius:5px}
+.calculator-total span{color:#ffbd85;font-size:11px;font-weight:800;letter-spacing:1px}
+.calculator-total strong{font:800 27px 'Barlow Condensed',sans-serif;color:#ffad66}
+.calculator-empty{padding:22px;text-align:center;color:#a99a8d;font-size:11px;border:1px dashed #49301e;border-radius:5px}
+@media(max-width:760px){.calculator-layout{grid-template-columns:1fr}.calculator-menu-line{grid-template-columns:minmax(0,1fr) 60px auto auto;gap:6px}.calculator-menu-line input{width:60px}.calculator-page{padding:18px 12px}}
