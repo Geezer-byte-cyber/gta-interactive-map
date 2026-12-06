@@ -295,14 +295,16 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
               <p className="storage-form-hint">Boxed items have zero weight and do not use storage capacity. Existing item names keep their original weight and boxed status when quantities are combined.</p>
               <button className="primary" disabled={itemBusy}><Plus size={14}/>{itemBusy ? 'Saving...' : 'Add to storage'}</button>
             </form>}
-            {isOwner && !readOnly && <form className="storage-add-form" onSubmit={savePinnedItem} style={{ marginBottom: 14 }}>
-              <h4><ShieldCheck size={15}/> Pinned items</h4>
-              <p className="storage-form-hint">Pin regular items so they always appear here, even when stock reaches zero. Only the owner can manage this list.</p>
-              <label>Item name<input required maxLength={100} value={pinnedDraft.name} onChange={e => setPinnedDraft(current => ({ ...current, name: e.target.value }))} placeholder="e.g. Kevlar"/></label>
-              <label className="storage-boxed-check"><input type="checkbox" checked={pinnedDraft.isBoxed} onChange={e => setPinnedDraft(current => ({ ...current, isBoxed: e.target.checked, unitWeight: e.target.checked ? '0' : '' }))}/> <span>Boxed item (zero weight)</span></label>
-              {!pinnedDraft.isBoxed && <label>Weight per item<input required type="number" min="0" step="1" value={pinnedDraft.unitWeight} onChange={e => setPinnedDraft(current => ({ ...current, unitWeight: e.target.value }))} placeholder="e.g. 2"/></label>}
-              <button className="outline-btn" disabled={pinBusy}><Plus size={14}/>{pinBusy ? 'Pinning...' : 'Pin item to this storage'}</button>
-            </form>}
+            {isOwner && !readOnly && <details className="storage-pinned-details" style={{ marginBottom: 14 }}>
+              <summary><ShieldCheck size={15}/> Pinned items <span>{pinnedItems.length} pinned</span></summary>
+              <form className="storage-add-form" onSubmit={savePinnedItem}>
+                <p className="storage-form-hint">Pin regular items so they always appear here, even when stock reaches zero. Only the owner can manage this list.</p>
+                <label>Item name<input required maxLength={100} value={pinnedDraft.name} onChange={e => setPinnedDraft(current => ({ ...current, name: e.target.value }))} placeholder="e.g. Kevlar"/></label>
+                <label className="storage-boxed-check"><input type="checkbox" checked={pinnedDraft.isBoxed} onChange={e => setPinnedDraft(current => ({ ...current, isBoxed: e.target.checked, unitWeight: e.target.checked ? '0' : '' }))}/> <span>Boxed item (zero weight)</span></label>
+                {!pinnedDraft.isBoxed && <label>Weight per item<input required type="number" min="0" step="1" value={pinnedDraft.unitWeight} onChange={e => setPinnedDraft(current => ({ ...current, unitWeight: e.target.value }))} placeholder="e.g. 2"/></label>}
+                <button className="outline-btn" disabled={pinBusy}><Plus size={14}/>{pinBusy ? 'Pinning...' : 'Pin item to this storage'}</button>
+              </form>
+            </details>}
             <div className="storage-item-search">
               <Search size={16} aria-hidden="true"/>
               <input type="search" aria-label="Search storage items" placeholder="Search items by name..." value={itemSearch} onChange={e => setItemSearch(e.target.value)} />
