@@ -24,7 +24,7 @@ function fail(message: string, status = 400) {
 }
 
 function validUsername(username: string) {
-  return /^[a-z0-9_]{3,24}$/.test(username);
+  return /^[A-Za-z0-9_]{3,24}$/.test(username);
 }
 
 Deno.serve(async (req) => {
@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
 
     // PUBLIC USERNAME LOGIN
     if (action === "login") {
-      const username = String(body.username || "").trim().toLowerCase();
+      const username = String(body.username || "").trim();
       const password = String(body.password || "");
 
       if (!validUsername(username) || !password) {
@@ -226,7 +226,7 @@ Deno.serve(async (req) => {
       const password = String(body.password || "");
       if (!validUsername(username)) return fail("Username must be 3–24 characters: letters, numbers or underscores");
       if (password.length < 10) return fail("Password must be at least 10 characters");
-      const email = `${username}@users.knoxmap.invalid`;
+      const email = `${Array.from(username).map(char => char.codePointAt(0)!.toString(16)).join("-")}@users.knoxmap.invalid`;
       const { data: created, error: createError } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
       if (createError || !created.user) return fail(createError?.message || "Could not create customer account");
       const { error: profileError } = await admin.from("user_profiles").insert({
