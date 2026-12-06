@@ -538,7 +538,7 @@ function App() {
 
     if (!configured || loginLoading) return;
 
-    const cleanUsername = username.trim().toLowerCase();
+    const cleanUsername = username.trim();
 
     if (!cleanUsername || !password) {
       setNotice('Enter your username and password.');
@@ -960,7 +960,7 @@ function App() {
           {hasMapAccess && <button className={activeSection === 'map' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('map')}>Map</button>}
           <span className="live-dot">{activeSection === 'crafting' ? 'WORKSHOP ONLINE' : activeSection === 'orders' ? 'ORDER DESK ONLINE' : activeSection === 'catalogue' ? 'CATALOGUE ONLINE' : activeSection === 'calculator' ? 'CALCULATOR ONLINE' : activeSection === 'storages' ? 'STORAGES ONLINE' : activeSection === 'map' ? 'MAP ONLINE' : 'ACCOUNT ONLINE'}</span>
           <span style={{ color: '#ffad66', fontSize: 11 }}>
-            {isPreview ? `PREVIEW: ${effectiveProfile.username}` : isOwner ? 'OWNER' : `SIGNED IN: ${profile.username}`} {effectiveProfile?.account_type === 'customer' && <span className="account-type-badge customer-badge">CUSTOMER</span>} {effectiveProfile?.account_type === 'knox' && <span className="account-type-badge knox-badge">KNOX</span>}
+            {isPreview ? `PREVIEW: ${effectiveProfile.username}` : `SIGNED IN: ${profile.username}`} {effectiveProfile?.account_type === 'customer' && <span className="account-type-badge customer-badge">CUSTOMER</span>} {effectiveProfile?.account_type === 'knox' && <span className="account-type-badge knox-badge">KNOX</span>}
           </span>
 
           {/* Only the owner is shown this button. */}
