@@ -1667,3 +1667,27 @@ input:not([type="checkbox"]),select,textarea {box-sizing:border-box;max-width:10
 .calculator-total strong{font:800 27px 'Barlow Condensed',sans-serif;color:#ffad66}
 .calculator-empty{padding:22px;text-align:center;color:#a99a8d;font-size:11px;border:1px dashed #49301e;border-radius:5px}
 @media(max-width:760px){.calculator-layout{grid-template-columns:1fr}.calculator-menu-line{grid-template-columns:minmax(0,1fr) 60px auto auto;gap:6px}.calculator-menu-line input{width:60px}.calculator-page{padding:18px 12px}}
+
+
+/* Calculator: match the site's dark Knox/orange scrollbar styling */
+.calculator-page,
+.calculator-page * {
+  scrollbar-width: thin;
+  scrollbar-color: #854719 #100c09;
+}
+.calculator-page *::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+.calculator-page *::-webkit-scrollbar-track {
+  background: #100c09;
+  border-radius: 8px;
+}
+.calculator-page *::-webkit-scrollbar-thumb {
+  background: #59351e;
+  border: 2px solid #100c09;
+  border-radius: 8px;
+}
+.calculator-page *::-webkit-scrollbar-thumb:hover {
+  background: #ff8a24;
+}
