@@ -287,7 +287,7 @@ function App() {
             .select('category_id, can_add, can_edit, can_delete')
             .eq('user_id', session.user.id),
           supabase.from('user_module_permissions')
-            .select('can_view_map, can_lock_combat_mode_only, can_view_crafting, can_add_recipes, can_edit_recipes, can_delete_recipes, can_view_hidden_recipes, can_view_recipe_library, can_view_orders, can_create_orders, can_edit_orders, can_delete_orders, can_manage_customers, can_view_own_orders, can_view_catalogue, can_view_storages, can_add_storages, can_edit_storages, can_delete_storages, can_view_combat_zones, can_create_combat_zones, can_edit_combat_zones, can_delete_combat_zones')
+            .select('can_view_map, can_lock_combat_mode_only, can_view_crafting, can_add_recipes, can_edit_recipes, can_delete_recipes, can_view_hidden_recipes, can_view_recipe_library, can_view_orders, can_create_orders, can_edit_orders, can_delete_orders, can_manage_customers, can_view_own_orders, can_override_order_prices, can_view_catalogue, can_view_storages, can_add_storages, can_edit_storages, can_delete_storages, can_view_combat_zones, can_create_combat_zones, can_edit_combat_zones, can_delete_combat_zones')
             .eq('user_id', session.user.id).maybeSingle()
         ]);
 
@@ -304,7 +304,7 @@ function App() {
         return;
       }
 
-      const access = moduleData || { can_lock_combat_mode_only: false, can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_recipe_library: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false, can_view_catalogue: false, can_view_storages: false, can_add_storages: false, can_edit_storages: false, can_delete_storages: false, can_view_combat_zones: false, can_create_combat_zones: false, can_edit_combat_zones: false, can_delete_combat_zones: false };
+      const access = moduleData || { can_lock_combat_mode_only: false, can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_recipe_library: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false, can_override_order_prices: false, can_view_catalogue: false, can_view_storages: false, can_add_storages: false, can_edit_storages: false, can_delete_storages: false, can_view_combat_zones: false, can_create_combat_zones: false, can_edit_combat_zones: false, can_delete_combat_zones: false };
       setModuleAccess(access);
       if (profileData.role !== 'owner' && access.can_lock_combat_mode_only === true) { setCombatMode(true); setCategory('All'); setActiveSection('map'); }
       const mapAllowed = profileData.role === 'owner' || access.can_view_map === true || access.can_lock_combat_mode_only === true;
@@ -984,7 +984,7 @@ function App() {
       ) : activeSection === 'storages' && hasStoragesAccess ? (
         <StoragesPanel isOwner={isOwner} accountType={effectiveProfile?.account_type} permissions={{ canAdd: (!isPreview && effectiveModuleAccess?.can_add_storages), canEdit: (!isPreview && effectiveModuleAccess?.can_edit_storages), canDelete: (!isPreview && effectiveModuleAccess?.can_delete_storages) }} readOnly={isPreview} allowedStorageIds={previewUser?.storageIds || []} onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasCraftingAccess ? 'crafting' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : (hasCatalogueAccess ? 'catalogue' : ''))))} />
       ) : activeSection === 'orders' && (hasOrdersAccess || hasOwnOrdersAccess) ? (
-        <OrdersPanel isCustomer={!isOwner && !hasOrdersAccess && hasOwnOrdersAccess} canManage={!isPreview && (isOwner || hasOrdersAccess)} canCreate={!isPreview && (isOwner || effectiveModuleAccess?.can_create_orders === true)} canEdit={!isPreview && (isOwner || effectiveModuleAccess?.can_edit_orders === true)} canDelete={!isPreview && (isOwner || effectiveModuleAccess?.can_delete_orders === true)} canManageCustomers={isOwner || effectiveModuleAccess?.can_manage_customers === true} username={effectiveProfile?.username || ''} previewUserId={isPreview && effectiveProfile?.account_type === 'customer' ? previewUser.user_id : null} previewReadOnly={isPreview} />
+        <OrdersPanel isCustomer={!isOwner && !hasOrdersAccess && hasOwnOrdersAccess} canManage={!isPreview && (isOwner || hasOrdersAccess)} canCreate={!isPreview && (isOwner || effectiveModuleAccess?.can_create_orders === true)} canEdit={!isPreview && (isOwner || effectiveModuleAccess?.can_edit_orders === true)} canDelete={!isPreview && (isOwner || effectiveModuleAccess?.can_delete_orders === true)} canManageCustomers={isOwner || effectiveModuleAccess?.can_manage_customers === true} canOverridePrices={isOwner || effectiveModuleAccess?.can_override_order_prices === true} username={effectiveProfile?.username || ''} previewUserId={isPreview && effectiveProfile?.account_type === 'customer' ? previewUser.user_id : null} previewReadOnly={isPreview} />
       ) : hasMapAccess ? (
       <main className="layout">
         <aside className="sidebar">
