@@ -76,6 +76,8 @@ export default function AdminPanel({ onClose, onPreview }) {
   const [newAccountType, setNewAccountType] = useState('knox');
   const [passwordUser, setPasswordUser] = useState('');
   const [replacementPassword, setReplacementPassword] = useState('');
+  const [usernameUser, setUsernameUser] = useState('');
+  const [replacementUsername, setReplacementUsername] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -261,6 +263,36 @@ export default function AdminPanel({ onClose, onPreview }) {
       setReplacementPassword('');
       setPasswordUser('');
       setNotice('Password updated successfully.');
+    } catch (error) {
+      setNotice(error.message);
+    }
+
+    setSaving(false);
+  };
+
+  const changeUsername = async (e) => {
+    e.preventDefault();
+
+    const username = replacementUsername.trim();
+    if (!usernameUser || !/^[A-Za-z0-9_]{3,24}$/.test(username)) {
+      setNotice('Choose a user and enter a username of 3–24 characters using letters, numbers or underscores.');
+      return;
+    }
+
+    setSaving(true);
+    setNotice('');
+
+    try {
+      await invoke({
+        action: 'updateUsername',
+        userId: usernameUser,
+        username
+      });
+
+      setReplacementUsername('');
+      setUsernameUser('');
+      await loadUsers();
+      setNotice('Username updated successfully.');
     } catch (error) {
       setNotice(error.message);
     }
@@ -741,6 +773,67 @@ export default function AdminPanel({ onClose, onPreview }) {
               disabled={saving || !passwordUser}
             >
               <KeyRound size={15}/> Update password
+            </button>
+          </form>
+        </section>
+
+        <section style={{
+          border: '1px solid #49301e',
+          borderRadius: 7,
+          padding: 15,
+          marginTop: 15
+        }}>
+          <h3 style={{ marginTop: 0 }}>
+            <KeyRound size={16} style={{ verticalAlign: 'middle' }}/> Change username
+          </h3>
+
+          <form onSubmit={changeUsername}>
+            <label style={{ fontSize: 12 }}>
+              Select account
+              <select
+                style={inputStyle}
+                value={usernameUser}
+                onChange={e => {
+                  const id = e.target.value;
+                  setUsernameUser(id);
+                  const user = users.find(u => u.user_id === id);
+                  setReplacementUsername(user?.username || '');
+                }}
+                required
+              >
+                <option value="">Choose a user...</option>
+                {users.filter(u => u.role !== 'owner').map(user => (
+                  <option key={user.user_id} value={user.user_id}>
+                    {user.username}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label style={{
+              display: 'block',
+              fontSize: 12,
+              marginTop: 12
+            }}>
+              New username
+              <input
+                style={inputStyle}
+                type="text"
+                value={replacementUsername}
+                onChange={e => setReplacementUsername(e.target.value)}
+                placeholder="3–24 letters, numbers or underscores"
+                minLength={3}
+                maxLength={24}
+                pattern="[A-Za-z0-9_]{3,24}"
+                required
+              />
+            </label>
+
+            <button
+              style={{ ...buttonStyle, marginTop: 12 }}
+              disabled={saving || !usernameUser}
+            >
+              <KeyRound size={15}/> Update username
             </button>
           </form>
         </section>
