@@ -48,8 +48,7 @@ export default function CalculatorPanel({ onClose }) {
   return <main className="calculator-page">
     <div className="calculator-wrap">
       <div className="calculator-external-notice">
-        EXTERNAL PRICES — THESE ARE EXTERNAL REFERENCE PRICES.
-        <span>They are not official in-game prices. Use this calculator for menu costing and estimates only.</span>
+        NOTE: These are EXTERNAL PRICES
       </div>
       <div className="crafting-heading">
         <div><div className="eyebrow">KNOX HQ • MENU COSTING</div><h2>Price Calculator</h2><p>Add catalogue items to a menu and calculate the total cost.</p></div>
