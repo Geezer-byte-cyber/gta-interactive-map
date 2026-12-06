@@ -4,6 +4,7 @@ import { Plus, X, Save, Trash2, ArrowLeft, Copy, ShieldCheck, Package, History, 
 
 const emptyStorage = () => ({ name: '', type: 'container', capacity: '', pincode: '', description: '' });
 const emptyItem = () => ({ name: '', quantity: '1', unitWeight: '', isBoxed: false });
+const emptyPinnedItem = () => ({ name: '', unitWeight: '', isBoxed: false });
 
 export default function StoragesPanel({ isOwner, permissions = {}, accountType, onClose, readOnly = false, allowedStorageIds = null }) {
   const [storages, setStorages] = useState([]);
@@ -18,6 +19,9 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
   const [itemSearch, setItemSearch] = useState('');
   const [movements, setMovements] = useState([]);
   const [itemDraft, setItemDraft] = useState(emptyItem());
+  const [pinnedItems, setPinnedItems] = useState([]);
+  const [pinnedDraft, setPinnedDraft] = useState(emptyPinnedItem());
+  const [pinBusy, setPinBusy] = useState(false);
   const [itemAction, setItemAction] = useState('add');
   const [itemBusy, setItemBusy] = useState(false);
   const [rowActions, setRowActions] = useState({});
@@ -66,15 +70,17 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
   };
 
   const loadInventory = async storage => {
-    const [{ data: itemData, error: itemError }, { data: movementData, error: movementError }] = await Promise.all([
+    const [{ data: itemData, error: itemError }, { data: movementData, error: movementError }, { data: pinnedData, error: pinnedError }] = await Promise.all([
       supabase.from('storage_items').select('*').eq('storage_id', storage.id).order('name'),
-      supabase.from('storage_item_movements').select('*').eq('storage_id', storage.id).order('created_at', { ascending: false }).limit(25)
+      supabase.from('storage_item_movements').select('*').eq('storage_id', storage.id).order('created_at', { ascending: false }).limit(25),
+      supabase.from('storage_pinned_items').select('*').eq('storage_id', storage.id).order('name')
     ]);
-    if (itemError || movementError) {
-      setNotice(itemError?.message || movementError?.message);
+    if (itemError || movementError || pinnedError) {
+      setNotice(itemError?.message || movementError?.message || pinnedError?.message);
       return;
     }
     setItems(itemData || []);
+    setPinnedItems(pinnedData || []);
     setMovements(movementData || []);
   };
 
@@ -162,6 +168,28 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
     }
   };
 
+  const savePinnedItem = async event => {
+    event.preventDefault();
+    if (!isOwner || !selectedStorage) return;
+    const name = pinnedDraft.name.trim();
+    if (!name || (!pinnedDraft.isBoxed && (!Number.isInteger(Number(pinnedDraft.unitWeight)) || Number(pinnedDraft.unitWeight) < 0))) {
+      setNotice('Enter an item name and a valid whole-number weight, or mark it as boxed.');
+      return;
+    }
+    setPinBusy(true);
+    const { error } = await supabase.from('storage_pinned_items').insert({ storage_id: selectedStorage.id, name, unit_weight: pinnedDraft.isBoxed ? 0 : Number(pinnedDraft.unitWeight), is_boxed: pinnedDraft.isBoxed });
+    setPinBusy(false);
+    if (error) setNotice(error.code === '23505' ? 'That item is already pinned to this storage.' : error.message);
+    else { setPinnedDraft(emptyPinnedItem()); setNotice(`${name} pinned to this storage.`); await loadInventory(selectedStorage); }
+  };
+
+  const removePinnedItem = async pin => {
+    if (!isOwner || !window.confirm(`Unpin "${pin.name}" from this storage? Current stock will not be changed.`)) return;
+    const { error } = await supabase.from('storage_pinned_items').delete().eq('id', pin.id);
+    if (error) setNotice(error.message);
+    else { setNotice(`${pin.name} unpinned.`); await loadInventory(selectedStorage); }
+  };
+
   const submitMovement = async (name, action, quantity, unitWeight = null, isBoxed = false) => {
     if (!selectedStorage) return;
     const count = Number(quantity);
@@ -195,7 +223,9 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
   const usedCapacity = items.reduce((total, item) => total + Number(item.quantity) * Number(item.unit_weight), 0);
   const availableCapacity = Number(selectedStorage?.capacity || 0) - usedCapacity;
   const formatWeight = value => Number(value).toLocaleString(undefined, { maximumFractionDigits: 0 });
-  const filteredItems = items.filter(item => item.name.toLowerCase().includes(itemSearch.trim().toLowerCase()));
+  const inventoryByName = new Map(items.map(item => [item.name.toLowerCase(), item]));
+  const displayItems = [...items, ...pinnedItems.filter(pin => !inventoryByName.has(pin.name.toLowerCase())).map(pin => ({ ...pin, id: `pinned-${pin.id}`, quantity: 0, isPinnedOnly: true }))];
+  const filteredItems = displayItems.filter(item => item.name.toLowerCase().includes(itemSearch.trim().toLowerCase()));
 
   if (accountType === 'customer') return null;
 
@@ -265,19 +295,28 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
               <p className="storage-form-hint">Boxed items have zero weight and do not use storage capacity. Existing item names keep their original weight and boxed status when quantities are combined.</p>
               <button className="primary" disabled={itemBusy}><Plus size={14}/>{itemBusy ? 'Saving...' : 'Add to storage'}</button>
             </form>}
+            {isOwner && !readOnly && <form className="storage-add-form" onSubmit={savePinnedItem} style={{ marginBottom: 14 }}>
+              <h4><ShieldCheck size={15}/> Pinned items</h4>
+              <p className="storage-form-hint">Pin regular items so they always appear here, even when stock reaches zero. Only the owner can manage this list.</p>
+              <label>Item name<input required maxLength={100} value={pinnedDraft.name} onChange={e => setPinnedDraft(current => ({ ...current, name: e.target.value }))} placeholder="e.g. Kevlar"/></label>
+              <label className="storage-boxed-check"><input type="checkbox" checked={pinnedDraft.isBoxed} onChange={e => setPinnedDraft(current => ({ ...current, isBoxed: e.target.checked, unitWeight: e.target.checked ? '0' : '' }))}/> <span>Boxed item (zero weight)</span></label>
+              {!pinnedDraft.isBoxed && <label>Weight per item<input required type="number" min="0" step="1" value={pinnedDraft.unitWeight} onChange={e => setPinnedDraft(current => ({ ...current, unitWeight: e.target.value }))} placeholder="e.g. 2"/></label>}
+              <button className="outline-btn" disabled={pinBusy}><Plus size={14}/>{pinBusy ? 'Pinning...' : 'Pin item to this storage'}</button>
+            </form>}
             <div className="storage-item-search">
               <Search size={16} aria-hidden="true"/>
               <input type="search" aria-label="Search storage items" placeholder="Search items by name..." value={itemSearch} onChange={e => setItemSearch(e.target.value)} />
               {itemSearch && <button type="button" className="storage-search-clear" onClick={() => setItemSearch('')}>Clear</button>}
             </div>
-            {!items.length ? <div className="crafting-empty">{readOnly ? 'This storage has no items yet.' : 'This storage is empty. Add the first item below.'}</div> : !filteredItems.length ? <div className="crafting-empty">No items match “{itemSearch}”.</div> : <div className="storage-items-grid">{filteredItems.map(item => {
+            {!displayItems.length ? <div className="crafting-empty">{readOnly ? 'This storage has no items yet.' : 'This storage is empty. Add the first item below or pin a regular item.'}</div> : !filteredItems.length ? <div className="crafting-empty">No items match “{itemSearch}”.</div> : <div className="storage-items-grid">{filteredItems.map(item => {
               const row = rowActions[item.id] || { quantity: '1' };
               return <article className="storage-item-row" key={item.id}>
-                <div className="storage-item-info"><strong>{item.name}{item.is_boxed ? ' (boxed)' : ''}</strong><span>{item.quantity.toLocaleString()} in stock</span><span>{item.is_boxed ? 'BOXED · 0 weight' : formatWeight(item.unit_weight) + ' weight each · ' + formatWeight(item.quantity * item.unit_weight) + ' total'}</span></div>
+                <div className="storage-item-info"><strong>{item.name}{item.is_boxed ? ' (boxed)' : ''} {pinnedItems.some(pin => pin.name.toLowerCase() === item.name.toLowerCase()) && <span className="eyebrow" style={{ display: 'inline-block', marginLeft: 6 }}>PINNED</span>}</strong><span>{item.quantity.toLocaleString()} in stock</span><span>{item.is_boxed ? 'BOXED · 0 weight' : formatWeight(item.unit_weight) + ' weight each · ' + formatWeight(item.quantity * item.unit_weight) + ' total'}</span></div>
                 {!readOnly && <div className="storage-item-controls">
                   <input aria-label={`Quantity for ${item.name}`} type="number" min="1" step="1" value={row.quantity} onChange={e => setRowActions(current => ({ ...current, [item.id]: { quantity: e.target.value } }))}/>
                   <button className="small-btn" disabled={itemBusy} onClick={() => submitMovement(item.name, 'add', row.quantity, item.unit_weight, item.is_boxed)}><Plus size={13}/> Add</button>
-                  <button className="small-btn" disabled={itemBusy} onClick={() => submitMovement(item.name, 'remove', row.quantity, null, item.is_boxed)}><Minus size={13}/> Remove</button>
+                  <button className="small-btn" disabled={itemBusy || Number(item.quantity) < 1} onClick={() => submitMovement(item.name, 'remove', row.quantity, null, item.is_boxed)}><Minus size={13}/> Remove</button>
+                  {isOwner && pinnedItems.some(pin => pin.name.toLowerCase() === item.name.toLowerCase()) && <button className="danger-icon" title="Unpin item" onClick={() => removePinnedItem(pinnedItems.find(pin => pin.name.toLowerCase() === item.name.toLowerCase()))}><X size={14}/></button>}
                 </div>}
               </article>;
             })}</div>}
