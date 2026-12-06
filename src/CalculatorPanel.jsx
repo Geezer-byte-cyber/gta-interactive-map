@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
 import { ArrowLeft, Plus, Search, Trash2, Calculator, X } from 'lucide-react';
 
-const money = value => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value || 0));
+const money = value => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Number(value || 0));
 
 export default function CalculatorPanel({ onClose }) {
   const [categories, setCategories] = useState([]);
