@@ -222,7 +222,7 @@ Deno.serve(async (req) => {
           ? respond({ catalogueCategories: categories || [], customers })
           : respond({ customers });
       }
-      const username = String(body.username || "").trim().toLowerCase();
+      const username = String(body.username || "").trim();
       const password = String(body.password || "");
       if (!validUsername(username)) return fail("Username must be 3–24 characters: letters, numbers or underscores");
       if (password.length < 10) return fail("Password must be at least 10 characters");
@@ -242,7 +242,7 @@ Deno.serve(async (req) => {
 
     // CREATE USER
     if (action === "create") {
-      const username = String(body.username || "").trim().toLowerCase();
+      const username = String(body.username || "").trim();
       const password = String(body.password || "");
 
       if (!validUsername(username)) {
@@ -255,7 +255,7 @@ Deno.serve(async (req) => {
         return fail("Password must be at least 10 characters");
       }
 
-      const email = `${username}@users.knoxmap.invalid`;
+      const email = `${Array.from(username).map(char => char.codePointAt(0)!.toString(16)).join("-")}@users.knoxmap.invalid`;
 
       const { data: created, error: createError } =
         await admin.auth.admin.createUser({
