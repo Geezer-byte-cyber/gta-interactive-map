@@ -11,6 +11,7 @@ import OrdersPanel from './OrdersPanel';
 import CataloguePanel from './CataloguePanel';
 import CalculatorPanel from './CalculatorPanel';
 import StoragesPanel from './StoragesPanel';
+import knoxLogo from './knoxLogo';
 import {
   Search, Plus, LogOut, X, Save, Trash2,
   Image as ImageIcon, MapPin, SlidersHorizontal,
@@ -964,7 +965,7 @@ function App() {
     <div className="app-shell knox-redesign">
       <aside className="app-sidebar">
         <div className="sidebar-brand">
-          <div className="sidebar-brand-mark">K</div>
+          <img className="sidebar-logo" src={knoxLogo} alt="The Knox logo" />
           <div className="sidebar-brand-copy"><span>THE KNOX</span><small>GTA INTERACTIVE MAP</small></div>
         </div>
         <div className="sidebar-section-label">WORKSPACE</div>
