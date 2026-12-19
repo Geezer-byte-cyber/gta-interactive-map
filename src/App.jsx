@@ -872,7 +872,7 @@ function App() {
       <div className="app-shell">
         <div className="auth-modal modal" style={{ margin: '12vh auto', maxWidth: 440 }}>
           <div className="brand-mark">K</div>
-          <div className="eyebrow">GRAND THEFT AUTO V • INTERACTIVE ATLAS</div>
+          <div className="eyebrow">KNOX HQ • OPERATIONS WORKSPACE</div>
           <h1>KNOX HQ</h1>
           <p>Supabase is not configured. Please check the website environment settings.</p>
         </div>
@@ -885,7 +885,7 @@ function App() {
       <div className="app-shell">
         <div className="auth-modal modal" style={{ margin: '12vh auto', maxWidth: 440, textAlign: 'center' }}>
           <div className="brand-mark" style={{ margin: '0 auto 15px' }}>K</div>
-          <div className="eyebrow">GRAND THEFT AUTO V • INTERACTIVE ATLAS</div>
+          <div className="eyebrow">KNOX HQ • OPERATIONS WORKSPACE</div>
           <h1>KNOX HQ</h1>
           <p>Preparing your map access...</p>
         </div>
@@ -905,7 +905,7 @@ function App() {
           <div className="brand" style={{ marginBottom: 28 }}>
             <div className="brand-mark">K</div>
             <div>
-              <div className="eyebrow">GRAND THEFT AUTO V • INTERACTIVE ATLAS</div>
+              <div className="eyebrow">KNOX HQ • OPERATIONS WORKSPACE</div>
               <h1>KNOX HQ</h1>
             </div>
           </div>
@@ -966,7 +966,7 @@ function App() {
       <aside className="app-sidebar">
         <div className="sidebar-brand">
           <img className="sidebar-logo" src={knoxLogo} alt="The Knox logo" />
-          <div className="sidebar-brand-copy"><span>THE KNOX</span><small>GTA INTERACTIVE MAP</small></div>
+          <div className="sidebar-brand-copy"><span>THE KNOX</span><small>HEADQUARTERS</small></div>
         </div>
         <div className="sidebar-section-label">WORKSPACE</div>
         <nav className="primary-nav" aria-label="Main navigation">
@@ -989,7 +989,7 @@ function App() {
       </aside>
       <div className="app-content">
         <header className="topbar redesigned-topbar">
-          <div className="page-heading"><span className="page-kicker">THE KNOX / WORKSPACE</span><h1>{activeSection === 'map' ? 'Interactive map' : activeSection === 'storages' ? 'Storages' : activeSection === 'orders' ? 'Orders' : activeSection === 'catalogue' ? 'Catalogue' : activeSection === 'crafting' ? 'Crafting workshop' : activeSection === 'calculator' ? 'Calculator' : 'Workspace'}</h1></div>
+          <div className="page-heading"><span className="page-kicker">THE KNOX / WORKSPACE</span><h1>{activeSection === 'map' ? 'Map' : activeSection === 'storages' ? 'Storages' : activeSection === 'orders' ? 'Orders' : activeSection === 'catalogue' ? 'Catalogue' : activeSection === 'crafting' ? 'Crafting workshop' : activeSection === 'calculator' ? 'Calculator' : 'Workspace'}</h1></div>
           <div className="top-actions redesigned-actions">
             <span className="live-dot">{activeSection === 'crafting' ? 'WORKSHOP ONLINE' : activeSection === 'orders' ? 'ORDER DESK ONLINE' : activeSection === 'catalogue' ? 'CATALOGUE ONLINE' : activeSection === 'calculator' ? 'CALCULATOR ONLINE' : activeSection === 'storages' ? 'STORAGES ONLINE' : activeSection === 'map' ? 'MAP ONLINE' : 'ACCOUNT ONLINE'}</span>
             {isPreview && <span className="account-type-badge customer-badge">PREVIEW MODE</span>}
@@ -1240,7 +1240,7 @@ function App() {
         <section className="map-area">
           <div className="map-toolbar">
             <div className="map-label">
-              <MapPin size={15}/> SAN ANDREAS <span>/</span> INTERACTIVE MAP
+              <MapPin size={15}/> SAN ANDREAS <span>/</span> MAP
             </div>
 
             <div className="map-tools">
@@ -1345,7 +1345,7 @@ function App() {
             {zoneDrawing ? <div className="placing-banner range-banner"><Crosshair size={16}/> DRAWING AREA · {zonePoints.length} POINTS <button onClick={()=>setZonePoints(points=>points.slice(0,-1))} disabled={!zonePoints.length}>Undo</button><button onClick={finishZoneDrawing}>Save area</button><button onClick={cancelZoneDrawing}>Cancel</button></div> : rangeDrawing ? <div className="placing-banner range-banner"><Crosshair size={16}/> DRAWING PIN RANGE · {rangePoints.length} POINTS <button onClick={() => setRangePoints(points => points.slice(0, -1))} disabled={!rangePoints.length}>Undo</button><button onClick={finishRangeDrawing}>Finish</button><button onClick={cancelRangeDrawing}>Cancel</button></div> : <div className="placing-banner"><Crosshair size={16}/>{isOwner || visibleCategories.some(c => canAdd(c.name)) ? 'CLICK THE MAP TO SELECT A LOCATION' : 'MAP VIEW ONLY'}{selectedPosition && <button onClick={() => setSelectedPosition(null)}>Clear selection</button>}</div>}
 
             <div className="map-coord">
-              INTERACTIVE CARTOGRAPHY
+              KNOX HQ MAP
               <span>•</span>
               {isOwner ? 'OWNER SESSION' : 'MEMBER SESSION'}
             </div>
