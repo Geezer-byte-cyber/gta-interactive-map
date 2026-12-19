@@ -2117,3 +2117,65 @@ input:not([type="checkbox"]),select,textarea {box-sizing:border-box;max-width:10
     min-height: 420px;
   }
 }
+
+
+/* Map directory palette — match the warm KNOX HQ catalogue theme */
+.knox-redesign .layout > .sidebar {
+  background: #17110d !important;
+  color: #f5eee8;
+  border-right: 1px solid #49301e;
+}
+.knox-redesign .layout > .sidebar .side-heading h2 {
+  color: #ffad66;
+}
+.knox-redesign .layout > .sidebar .eyebrow,
+.knox-redesign .layout > .sidebar .filter-title,
+.knox-redesign .layout > .sidebar .list-heading,
+.knox-redesign .layout > .sidebar .count {
+  color: #ff9a43;
+}
+.knox-redesign .layout > .sidebar .search {
+  background: #0c0907;
+  border-color: #59391f;
+  color: #ffad66;
+}
+.knox-redesign .layout > .sidebar .search input {
+  color: #f5eee8;
+}
+.knox-redesign .layout > .sidebar .cat {
+  color: #d5c4b6;
+  border-color: transparent;
+}
+.knox-redesign .layout > .sidebar .cat:hover {
+  background: #24170f;
+  border-color: #59391f;
+}
+.knox-redesign .layout > .sidebar .cat.active {
+  background: #2a190e;
+  border-color: #a65a22;
+  color: #ffad66;
+}
+.knox-redesign .layout > .sidebar .cat b,
+.knox-redesign .layout > .sidebar .pin-row-copy small {
+  color: #b18a70;
+}
+.knox-redesign .layout > .sidebar .list-heading {
+  border-bottom-color: #49301e;
+}
+.knox-redesign .layout > .sidebar .pin-row {
+  color: #f5eee8;
+  border-bottom-color: #392719;
+}
+.knox-redesign .layout > .sidebar .pin-row:hover {
+  background: #24170f;
+}
+.knox-redesign .layout > .sidebar .pin-row-copy strong {
+  color: #f5eee8;
+}
+.knox-redesign .layout > .sidebar .arrow {
+  color: #ff9a43;
+}
+.knox-redesign .layout > .sidebar .map-category-edit,
+.knox-redesign .layout > .sidebar button:not(.cat):not(.pin-row) {
+  border-color: #59391f;
+}
