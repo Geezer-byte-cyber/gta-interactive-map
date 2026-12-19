@@ -1842,3 +1842,146 @@ input:not([type="checkbox"]),select,textarea {box-sizing:border-box;max-width:10
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Final consistency pass: Orders and Map workspace surfaces */
+.knox-redesign .app-content {
+  background: #08090b;
+}
+.knox-redesign .orders-page {
+  width: 100%;
+  max-width: none;
+  min-height: calc(100vh - 82px);
+  margin: 0;
+  padding: clamp(22px, 2.4vw, 38px) clamp(18px, 2.6vw, 44px);
+  box-sizing: border-box;
+  background: #0d0e10;
+}
+.knox-redesign .orders-heading {
+  align-items: center;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #292a2d;
+}
+.knox-redesign .orders-heading h2 {
+  font: 700 25px 'Barlow Condensed', sans-serif;
+  letter-spacing: .3px;
+}
+.knox-redesign .orders-heading p {
+  margin: 5px 0 0;
+  color: #92959b;
+  line-height: 1.55;
+}
+.knox-redesign .orders-toolbar {
+  gap: 10px;
+  margin: 18px 0;
+}
+.knox-redesign .orders-toolbar select,
+.knox-redesign .orders-toolbar .small-btn {
+  min-height: 40px;
+}
+.knox-redesign .orders-layout {
+  grid-template-columns: minmax(290px, .78fr) minmax(0, 1.7fr);
+  gap: 18px;
+  min-height: calc(100vh - 300px);
+  align-items: stretch;
+}
+.knox-redesign .orders-list,
+.knox-redesign .order-detail,
+.knox-redesign .order-customer-form {
+  background: #141518;
+  border: 1px solid #2d2f33;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px #0002;
+}
+.knox-redesign .orders-list {
+  max-height: calc(100vh - 300px);
+  padding: 12px;
+}
+.knox-redesign .order-detail {
+  min-width: 0;
+  padding: clamp(18px, 2vw, 28px);
+}
+.knox-redesign .order-row {
+  background: #101114;
+  border-color: #292b30;
+  border-radius: 8px;
+  padding: 14px;
+}
+.knox-redesign .order-row:hover {
+  border-color: #75451f;
+  background: #191613;
+}
+.knox-redesign .order-row.selected {
+  background: #21160f;
+  border-color: #a65a22;
+}
+.knox-redesign .orders-placeholder {
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  color: #8d9096;
+}
+.knox-redesign .layout {
+  width: 100%;
+  max-width: none;
+  min-height: calc(100vh - 82px);
+  background: #0d0e10;
+}
+.knox-redesign .layout > .sidebar {
+  background: #111214;
+  border-right: 1px solid #292a2d;
+}
+.knox-redesign .layout > .map-area {
+  min-width: 0;
+  padding: clamp(14px, 1.6vw, 24px);
+  background: #0d0e10;
+}
+.knox-redesign .map-frame {
+  min-height: 0;
+  height: calc(100vh - 170px);
+  border-color: #303136;
+  border-radius: 10px;
+  box-shadow: 0 8px 28px #0005;
+}
+.knox-redesign .leaflet-map {
+  height: 100%;
+  min-height: 0;
+}
+@media (max-width: 1050px) {
+  .knox-redesign .orders-layout {
+    grid-template-columns: minmax(250px, .85fr) minmax(0, 1.4fr);
+  }
+}
+@media (max-width: 760px) {
+  .knox-redesign .orders-page {
+    padding: 18px 14px;
+  }
+  .knox-redesign .orders-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .knox-redesign .orders-layout {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .knox-redesign .orders-list {
+    max-height: 38vh;
+    min-height: 140px;
+  }
+  .knox-redesign .order-detail {
+    min-height: 280px;
+  }
+  .knox-redesign .layout {
+    min-height: 0;
+  }
+  .knox-redesign .layout > .map-area {
+    padding: 12px;
+  }
+  .knox-redesign .map-frame {
+    height: 65vh;
+    min-height: 420px;
+  }
+}
