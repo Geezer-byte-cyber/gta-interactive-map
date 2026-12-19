@@ -1985,3 +1985,99 @@ input:not([type="checkbox"]),select,textarea {box-sizing:border-box;max-width:10
     min-height: 420px;
   }
 }
+
+
+/* KNOX HQ visual alignment — match the Catalogue's warm charcoal and copper palette */
+.knox-redesign .app-content,
+.knox-redesign .orders-page,
+.knox-redesign .layout,
+.knox-redesign .layout > .map-area {
+  background: #100c09 !important;
+  color: #f5eee8;
+}
+.knox-redesign .orders-page {
+  color: #f5eee8;
+}
+.knox-redesign .orders-heading {
+  border-bottom-color: #49301e;
+}
+.knox-redesign .orders-heading h2,
+.knox-redesign .order-detail h3,
+.knox-redesign .order-row strong {
+  color: #ffad66;
+  font-family: 'Barlow Condensed', sans-serif;
+}
+.knox-redesign .orders-heading p,
+.knox-redesign .order-customer-line,
+.knox-redesign .order-description,
+.knox-redesign .orders-page label {
+  color: #b9a99a;
+}
+.knox-redesign .orders-list,
+.knox-redesign .order-detail,
+.knox-redesign .order-customer-form {
+  background: #17110d;
+  border-color: #49301e;
+  border-radius: 7px;
+  box-shadow: none;
+}
+.knox-redesign .order-row {
+  background: #100c09;
+  border-color: #392719;
+  color: #f5eee8;
+}
+.knox-redesign .order-row:hover,
+.knox-redesign .order-row.selected {
+  background: #2a190e;
+  border-color: #ff8a24;
+}
+.knox-redesign .order-row strong,
+.knox-redesign .order-detail h3 {
+  color: #ffad66;
+}
+.knox-redesign .order-detail h4,
+.knox-redesign .orders-page .eyebrow {
+  color: #ffad66;
+}
+.knox-redesign .orders-page input,
+.knox-redesign .orders-page textarea,
+.knox-redesign .orders-page select,
+.knox-redesign .orders-toolbar select,
+.knox-redesign .order-status-control select {
+  background: #0c0907;
+  border-color: #59391f;
+  color: #f5eee8;
+}
+.knox-redesign .layout > .sidebar {
+  background: #17110d;
+  border-right-color: #49301e;
+  color: #f5eee8;
+}
+.knox-redesign .layout > .sidebar .side-heading h2,
+.knox-redesign .layout > .sidebar .list-heading,
+.knox-redesign .layout > .sidebar .filter-title {
+  color: #ffad66;
+}
+.knox-redesign .layout > .sidebar .cat {
+  color: #cdb9a8;
+}
+.knox-redesign .layout > .sidebar .cat.active,
+.knox-redesign .layout > .sidebar .cat:hover {
+  background: #2a190e;
+  border-color: #854719;
+  color: #ffad66;
+}
+.knox-redesign .layout > .map-area {
+  background: #100c09 !important;
+}
+.knox-redesign .map-toolbar {
+  color: #f5eee8;
+}
+.knox-redesign .map-label {
+  color: #d3c4b9;
+}
+.knox-redesign .map-frame {
+  border-color: #59391f;
+  border-radius: 7px;
+  box-shadow: 0 8px 35px #0008;
+}
