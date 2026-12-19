@@ -1,6 +1,6 @@
-# Los Santos Field Guide — free-hosted GTA V map starter
+# Knox HQ — operations workspace
 
-A responsive interactive map site built with React, Leaflet and Supabase. Visitors can browse and filter public pins. A signed-in admin can add, move, edit and delete pins and upload pin images.
+Knox HQ is a responsive operations workspace built with React, Leaflet and Supabase. Visitors can browse and filter public pins. A signed-in admin can add, move, edit and delete pins and upload pin images.
 
 ## What is included
 
