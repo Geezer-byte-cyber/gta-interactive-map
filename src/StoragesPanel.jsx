@@ -6,7 +6,7 @@ const emptyStorage = () => ({ name: '', type: 'container', capacity: '', pincode
 const emptyItem = () => ({ name: '', quantity: '1', unitWeight: '', isBoxed: false });
 const emptyPinnedItem = () => ({ name: '', unitWeight: '', isBoxed: false });
 
-export default function StoragesPanel({ isOwner, permissions = {}, accountType, onClose, readOnly = false, allowedStorageIds = null, initialStorageId = null }) {
+export default function StoragesPanel({ isOwner, permissions = {}, accountType, onClose, readOnly = false, allowedStorageIds = null, initialStorageId = null, userId = null }) {
   const [storages, setStorages] = useState([]);
   const [users, setUsers] = useState([]);
   const [accessByStorage, setAccessByStorage] = useState({});
@@ -43,10 +43,20 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
     else {
       const visibleStorages = readOnly && Array.isArray(allowedStorageIds) ? (data || []).filter(item => allowedStorageIds.includes(item.id)) : (data || []);
       setStorages(visibleStorages);
-      if (initialStorageId) {
-        const requestedStorage = visibleStorages.find(item => item.id === initialStorageId);
+      // Restore the last opened safe/container if the browser recreates this tab.
+      // A specific storage URL takes priority over the saved selection.
+      let savedStorageId = '';
+      try {
+        savedStorageId = userId ? localStorage.getItem(`knox-last-storage-${userId}`) || '' : '';
+      } catch {}
+      const requestedStorageId = initialStorageId || window.location.pathname.match(/^\/storages\/([^/]+)\/?$/)?.[1] || savedStorageId;
+      if (requestedStorageId) {
+        const requestedStorage = visibleStorages.find(item => item.id === requestedStorageId);
         if (requestedStorage) setSelectedStorage(requestedStorage);
-        else setNotice('That storage could not be found or you do not have access to it.');
+        else {
+          try { if (userId) localStorage.removeItem(`knox-last-storage-${userId}`); } catch {}
+          setNotice('Your last opened storage could not be found or you no longer have access to it.');
+        }
       }
       const storageIds = visibleStorages.map(item => item.id);
       if (storageIds.length) {
@@ -261,7 +271,7 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
         {loading ? <p>Loading storages...</p> : !storages.length ? <div className="crafting-empty">No storages have been assigned to your account.</div> : (
           <div className="recipe-grid">
             {storages.map(storage => (
-              <article className="recipe-card storage-card" key={storage.id} onClick={() => { window.history.pushState({}, '', `/storages/${storage.id}`); setSelectedStorage(storage); }} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { window.history.pushState({}, '', `/storages/${storage.id}`); setSelectedStorage(storage); } }}>
+              <article className="recipe-card storage-card" key={storage.id} onClick={() => { window.history.pushState({}, '', `/storages/${storage.id}`); try { if (userId) localStorage.setItem(`knox-last-storage-${userId}`, storage.id); } catch {} setSelectedStorage(storage); }} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { window.history.pushState({}, '', `/storages/${storage.id}`); try { if (userId) localStorage.setItem(`knox-last-storage-${userId}`, storage.id); } catch {} setSelectedStorage(storage); } }}>
                 <div className="recipe-card-head">
                   <div><div className="eyebrow">{storage.type === 'safe' ? 'SAFE' : 'CONTAINER'}</div><h3>{storage.name}</h3></div>
                   <div className="recipe-actions" onClick={e => e.stopPropagation()}>
@@ -289,7 +299,7 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
       </> : <>
         <div className="crafting-heading">
           <div><div className="eyebrow">STORAGE INVENTORY & MOVEMENT LOG</div><h2>{selectedStorage.name}</h2><p>{selectedStorage.type === 'safe' ? 'Safe' : 'Container'} · {selectedStorage.description || 'Track items stored here'}</p></div>
-          <button className="outline-btn" onClick={() => { window.history.pushState({}, '', '/storages'); setSelectedStorage(null); setNotice(''); }}><ArrowLeft size={15}/> All storages</button>
+          <button className="outline-btn" onClick={() => { window.history.pushState({}, '', '/storages'); try { if (userId) localStorage.removeItem(`knox-last-storage-${userId}`); } catch {} setSelectedStorage(null); setNotice(''); }}><ArrowLeft size={15}/> All storages</button>
         </div>
         {notice && <div className="crafting-notice" role="status">{notice}<button onClick={() => setNotice('')}><X size={14}/></button></div>}
         <div className="storage-capacity">
