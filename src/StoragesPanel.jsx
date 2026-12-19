@@ -106,7 +106,7 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
 
   useEffect(() => {
     const syncSelectedStorage = () => {
-      const match = window.location.pathname.match(/^\\/storages\\/([^/]+)\\/?$/);
+      const match = window.location.pathname.match(/^\/storages\/([^/]+)\/?$/);
       const id = match?.[1] || null;
       if (!id) { setSelectedStorage(null); return; }
       const storage = storages.find(item => item.id === id);
