@@ -1721,3 +1721,124 @@ input:not([type="checkbox"]),select,textarea {box-sizing:border-box;max-width:10
 .sidebar-logo{width:76px;height:76px;object-fit:contain;flex:none;filter:drop-shadow(0 5px 14px #0009)}
 .sidebar-brand{align-items:center;gap:10px}.sidebar-brand-copy span{font-size:22px}
 @media(max-width:900px){.sidebar-logo{width:64px;height:64px}}
+
+
+/* Workspace layout polish: use the available content width consistently */
+.knox-redesign .app-content,
+.knox-redesign > .app-content,
+.knox-redesign .app-content > .layout,
+.knox-redesign .app-content > .layout > main,
+.knox-redesign .app-content > .layout > section {
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+.knox-redesign .app-content > .layout {
+  width: 100%;
+  max-width: none;
+}
+.crafting-page,
+.orders-page,
+.calculator-page {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.crafting-page {
+  padding: clamp(22px, 2.4vw, 38px) clamp(18px, 2.6vw, 44px);
+}
+.crafting-heading,
+.crafting-toolbar,
+.crafting-notice,
+.crafting-empty,
+.recipe-grid,
+.catalogue-category-tabs,
+.catalogue-category-manager,
+.storage-capacity,
+.storage-inventory-layout {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+.recipe-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  gap: clamp(12px, 1.2vw, 20px);
+}
+.catalogue-page .catalogue-category-tabs,
+.catalogue-page .catalogue-category-manager {
+  margin-left: 0;
+  margin-right: 0;
+}
+.catalogue-page .catalogue-toolbar .search,
+.crafting-page .crafting-toolbar .search,
+.orders-page .orders-toolbar .search {
+  max-width: none;
+}
+.catalogue-item-image {
+  height: clamp(145px, 13vw, 205px);
+}
+.orders-page {
+  padding: clamp(22px, 2.4vw, 38px) clamp(18px, 2.6vw, 44px);
+}
+.orders-layout {
+  width: 100%;
+  grid-template-columns: minmax(280px, 0.82fr) minmax(0, 1.8fr);
+  min-height: calc(100vh - 250px);
+}
+.orders-list {
+  max-height: calc(100vh - 290px);
+}
+.calculator-page {
+  padding: clamp(22px, 2.4vw, 38px) clamp(18px, 2.6vw, 44px);
+}
+.calculator-wrap {
+  width: 100%;
+  max-width: none;
+}
+.calculator-layout {
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.9fr);
+}
+.storage-inventory-layout {
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 0.85fr);
+}
+@media (min-width: 1500px) {
+  .recipe-grid {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+}
+@media (max-width: 1050px) {
+  .orders-layout {
+    grid-template-columns: minmax(240px, 0.9fr) minmax(0, 1.4fr);
+  }
+  .storage-inventory-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .crafting-page,
+  .orders-page,
+  .calculator-page {
+    padding: 18px 14px;
+  }
+  .orders-layout,
+  .calculator-layout,
+  .storage-inventory-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .orders-list {
+    max-height: 38vh;
+    min-height: 140px;
+  }
+}
+@media (max-width: 420px) {
+  .crafting-page,
+  .orders-page,
+  .calculator-page {
+    padding: 15px 10px;
+  }
+  .recipe-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
