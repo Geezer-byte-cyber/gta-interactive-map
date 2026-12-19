@@ -97,7 +97,7 @@ function App() {
   const [profile, setProfile] = useState(null);
   const [permissions, setPermissions] = useState([]);
   const [moduleAccess, setModuleAccess] = useState(null);
-  const [activeSection, setActiveSection] = useState('map');
+  const [activeSection, setActiveSection] = useState(() => window.location.pathname.startsWith('/storages') ? 'storages' : 'map');
   const [authLoading, setAuthLoading] = useState(true);
 
   const [username, setUsername] = useState('');
@@ -189,6 +189,15 @@ function App() {
   );
 
   useEffect(() => { localStorage.setItem('knox-hidden-categories', JSON.stringify(hiddenCategoryIds)); }, [hiddenCategoryIds]);
+
+  useEffect(() => {
+    const syncStorageRoute = () => {
+      if (window.location.pathname.startsWith('/storages')) setActiveSection('storages');
+      else if (activeSection === 'storages') setActiveSection('map');
+    };
+    window.addEventListener('popstate', syncStorageRoute);
+    return () => window.removeEventListener('popstate', syncStorageRoute);
+  }, [activeSection]);
 
   // Keep the last open panel across browser tab suspension and full page reloads.
   // Store it per account so one user never inherits another user's last section.
@@ -323,8 +332,8 @@ function App() {
         savedSection = localStorage.getItem(`knox-last-section-${session.user.id}`) || '';
       } catch {}
       setActiveSection(current => {
-        // On a fresh page load, the initial state is always "map".
-        // Prefer the saved section so that initial default cannot mask it.
+        // A direct storage URL takes priority over the saved section.
+        if (window.location.pathname.startsWith('/storages')) return allowedSections.storages ? 'storages' : (allowedSections.map ? 'map' : '');
         if (savedSection && allowedSections[savedSection]) return savedSection;
         if (current && allowedSections[current]) return current;
         if (allowedSections.map) return 'map';
@@ -956,7 +965,7 @@ function App() {
           {hasCalculatorAccess && <button className={activeSection === 'calculator' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('calculator')}>Calculator</button>}
           {(hasOrdersAccess || hasOwnOrdersAccess) && <button className={activeSection === 'orders' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('orders')}>Orders</button>}
           {hasCraftingAccess && <button className={activeSection === 'crafting' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('crafting')}>Crafting</button>}
-          {hasStoragesAccess && <button className={activeSection === 'storages' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('storages')}>Storages</button>}
+          {hasStoragesAccess && <button className={activeSection === 'storages' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => { window.history.pushState({}, '', '/storages'); setActiveSection('storages'); }}>Storages</button>}
           {hasMapAccess && <button className={activeSection === 'map' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('map')}>Map</button>}
           <span className="live-dot">{activeSection === 'crafting' ? 'WORKSHOP ONLINE' : activeSection === 'orders' ? 'ORDER DESK ONLINE' : activeSection === 'catalogue' ? 'CATALOGUE ONLINE' : activeSection === 'calculator' ? 'CALCULATOR ONLINE' : activeSection === 'storages' ? 'STORAGES ONLINE' : activeSection === 'map' ? 'MAP ONLINE' : 'ACCOUNT ONLINE'}</span>
           <span style={{ color: '#ffad66', fontSize: 11 }}>
@@ -988,7 +997,7 @@ function App() {
       ) : activeSection === 'crafting' && hasCraftingAccess ? (
         <CraftingPanel permissions={{ isOwner, canAdd: (!isPreview && effectiveModuleAccess?.can_add_recipes), canEdit: (!isPreview && effectiveModuleAccess?.can_edit_recipes), canDelete: (!isPreview && effectiveModuleAccess?.can_delete_recipes), canViewHidden: effectiveModuleAccess?.can_view_hidden_recipes, canViewLibrary: effectiveModuleAccess?.can_view_recipe_library }} onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : ''))} />
       ) : activeSection === 'storages' && hasStoragesAccess ? (
-        <StoragesPanel isOwner={isOwner} accountType={effectiveProfile?.account_type} permissions={{ canAdd: (!isPreview && effectiveModuleAccess?.can_add_storages), canEdit: (!isPreview && effectiveModuleAccess?.can_edit_storages), canDelete: (!isPreview && effectiveModuleAccess?.can_delete_storages) }} readOnly={isPreview} allowedStorageIds={previewUser?.storageIds || []} onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasCraftingAccess ? 'crafting' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : (hasCatalogueAccess ? 'catalogue' : ''))))} />
+        <StoragesPanel initialStorageId={window.location.pathname.match(/^\/storages\/([^/]+)\/?$/)?.[1] || null} isOwner={isOwner} accountType={effectiveProfile?.account_type} permissions={{ canAdd: (!isPreview && effectiveModuleAccess?.can_add_storages), canEdit: (!isPreview && effectiveModuleAccess?.can_edit_storages), canDelete: (!isPreview && effectiveModuleAccess?.can_delete_storages) }} readOnly={isPreview} allowedStorageIds={previewUser?.storageIds || []} onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasCraftingAccess ? 'crafting' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : (hasCatalogueAccess ? 'catalogue' : ''))))} />
       ) : activeSection === 'orders' && (hasOrdersAccess || hasOwnOrdersAccess) ? (
         <OrdersPanel isCustomer={!isOwner && !hasOrdersAccess && hasOwnOrdersAccess} canManage={!isPreview && (isOwner || hasOrdersAccess)} canCreate={!isPreview && (isOwner || effectiveModuleAccess?.can_create_orders === true)} canEdit={!isPreview && (isOwner || effectiveModuleAccess?.can_edit_orders === true)} canDelete={!isPreview && (isOwner || effectiveModuleAccess?.can_delete_orders === true)} canManageCustomers={isOwner || effectiveModuleAccess?.can_manage_customers === true} canOverridePrices={isOwner || effectiveModuleAccess?.can_override_order_prices === true} username={effectiveProfile?.username || ''} previewUserId={isPreview && effectiveProfile?.account_type === 'customer' ? previewUser.user_id : null} previewReadOnly={isPreview} />
       ) : hasMapAccess ? (
