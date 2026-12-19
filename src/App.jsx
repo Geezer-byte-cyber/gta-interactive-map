@@ -88,26 +88,7 @@ function ClickCapture({ active, onPick }) {
 function MapImage({ src }) {
   const map = useMapEvents({});
   useEffect(() => {
-    if (!src) return;
-
-    const fitMapToFrame = () => {
-      map.invalidateSize({ pan: false });
-      map.fitBounds(bounds, { animate: false });
-
-      const size = map.getSize();
-      if (!size.x || !size.y) return;
-
-      // Fill the landscape map frame instead of letterboxing the portrait map.
-      // The map stays centred; a small amount of its top/bottom is cropped.
-      const frameAspect = size.x / size.y;
-      const imageAspect = MAP_WIDTH / MAP_HEIGHT;
-      const zoomAdjustment = Math.log2(frameAspect / imageAspect);
-      map.setZoom(map.getZoom() + zoomAdjustment, { animate: false });
-    };
-
-    fitMapToFrame();
-    map.on('resize', fitMapToFrame);
-    return () => map.off('resize', fitMapToFrame);
+    if (src) map.fitBounds(bounds);
   }, [src, map]);
   return src ? <ImageOverlay url={src} bounds={bounds} /> : null;
 }
@@ -1291,7 +1272,6 @@ function App() {
               minZoom={-3}
               maxZoom={3}
               zoom={-2}
-              zoomSnap={0.1}
               maxBounds={[
                 [-100, -100],
                 [MAP_HEIGHT + 100, MAP_WIDTH + 100]
