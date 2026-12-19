@@ -247,10 +247,13 @@ function App() {
 
     const { data: { subscription } } =
       supabase.auth.onAuthStateChange((event, newSession) => {
-        setSession(newSession);
-        // A token refresh can happen when returning to an idle browser tab.
-        // Do not reset the current section or profile for the same signed-in user.
+        // Supabase refreshes access tokens in the background. The auth client
+        // manages those tokens itself; updating App's session state here would
+        // rerun account loading and interrupt the current panel unnecessarily.
+        // Profile changes are refreshed on the next genuine sign-in.
         if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return;
+
+        setSession(newSession);
 
         if (event === 'SIGNED_OUT' || !newSession) {
           setProfile(null);
