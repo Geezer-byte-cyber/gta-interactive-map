@@ -14,7 +14,9 @@ import StoragesPanel from './StoragesPanel';
 import {
   Search, Plus, LogOut, X, Save, Trash2,
   Image as ImageIcon, MapPin, SlidersHorizontal,
-  Crosshair, Upload, Pencil, Check, LockKeyhole, Users
+  Crosshair, Upload, Pencil, Check, LockKeyhole, Users,
+  Home, Warehouse, ShoppingBag, BookOpen,
+  Calculator as CalculatorIcon, Wrench, ShieldCheck
 } from 'lucide-react';
 
 const MAP_WIDTH = 5944;
@@ -959,44 +961,40 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="brand">
-          <div className="brand-mark">K</div>
-          <div>
-            <div className="eyebrow">GRAND THEFT AUTO V • INTERACTIVE ATLAS</div>
-            <h1>KNOX HQ</h1>
+    <div className="app-shell knox-redesign">
+      <aside className="app-sidebar">
+        <div className="sidebar-brand">
+          <div className="sidebar-brand-mark">K</div>
+          <div className="sidebar-brand-copy"><span>THE KNOX</span><small>GTA INTERACTIVE MAP</small></div>
+        </div>
+        <div className="sidebar-section-label">WORKSPACE</div>
+        <nav className="primary-nav" aria-label="Main navigation">
+          {hasMapAccess && <button className={activeSection === 'map' ? 'nav-link active' : 'nav-link'} onClick={() => setActiveSection('map')}><Home size={18}/><span>Map</span></button>}
+          {hasStoragesAccess && <button className={activeSection === 'storages' ? 'nav-link active' : 'nav-link'} onClick={() => { window.history.pushState({}, '', '/storages'); setActiveSection('storages'); }}><Warehouse size={18}/><span>Storages</span></button>}
+          {(hasOrdersAccess || hasOwnOrdersAccess) && <button className={activeSection === 'orders' ? 'nav-link active' : 'nav-link'} onClick={() => setActiveSection('orders')}><ShoppingBag size={18}/><span>Orders</span></button>}
+          {hasCatalogueAccess && <button className={activeSection === 'catalogue' ? 'nav-link active' : 'nav-link'} onClick={() => setActiveSection('catalogue')}><BookOpen size={18}/><span>Catalogue</span></button>}
+          {hasCraftingAccess && <button className={activeSection === 'crafting' ? 'nav-link active' : 'nav-link'} onClick={() => setActiveSection('crafting')}><Wrench size={18}/><span>Crafting</span></button>}
+          {hasCalculatorAccess && <button className={activeSection === 'calculator' ? 'nav-link active' : 'nav-link'} onClick={() => setActiveSection('calculator')}><CalculatorIcon size={18}/><span>Calculator</span></button>}
+        </nav>
+        {isOwner && <div className="sidebar-admin"><div className="sidebar-section-label">MANAGEMENT</div><button className="nav-link" onClick={() => setAdminOpen(true)}><ShieldCheck size={18}/><span>Admin panel</span></button></div>}
+        <div className="sidebar-bottom">
+          <div className="sidebar-user">
+            <div className="user-avatar">{String(effectiveProfile?.username || 'K').slice(0,1).toUpperCase()}</div>
+            <div className="sidebar-user-copy"><strong>{isPreview ? effectiveProfile.username : profile.username}</strong><small>{isPreview ? 'READ-ONLY PREVIEW' : isOwner ? 'OWNER ACCOUNT' : effectiveProfile?.account_type === 'customer' ? 'CUSTOMER ACCOUNT' : 'KNOX ACCOUNT'}</small></div>
           </div>
+          <button className="nav-link signout-link" onClick={logout}><LogOut size={18}/><span>Sign out</span></button>
+          <div className="sidebar-disclaimer">LOS SANTOS · BLAINE COUNTY<br/>Unofficial community project</div>
         </div>
-
-        <div className="top-actions">
-          {hasCatalogueAccess && <button className={activeSection === 'catalogue' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('catalogue')}>Catalogue</button>}
-          {hasCalculatorAccess && <button className={activeSection === 'calculator' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('calculator')}>Calculator</button>}
-          {(hasOrdersAccess || hasOwnOrdersAccess) && <button className={activeSection === 'orders' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('orders')}>Orders</button>}
-          {hasCraftingAccess && <button className={activeSection === 'crafting' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('crafting')}>Crafting</button>}
-          {hasStoragesAccess && <button className={activeSection === 'storages' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => { window.history.pushState({}, '', '/storages'); setActiveSection('storages'); }}>Storages</button>}
-          {hasMapAccess && <button className={activeSection === 'map' ? 'outline-btn section-active' : 'outline-btn'} onClick={() => setActiveSection('map')}>Map</button>}
-          <span className="live-dot">{activeSection === 'crafting' ? 'WORKSHOP ONLINE' : activeSection === 'orders' ? 'ORDER DESK ONLINE' : activeSection === 'catalogue' ? 'CATALOGUE ONLINE' : activeSection === 'calculator' ? 'CALCULATOR ONLINE' : activeSection === 'storages' ? 'STORAGES ONLINE' : activeSection === 'map' ? 'MAP ONLINE' : 'ACCOUNT ONLINE'}</span>
-          <span style={{ color: '#ffad66', fontSize: 11 }}>
-            {isPreview ? `PREVIEW: ${effectiveProfile.username}` : `SIGNED IN: ${profile.username}`} {effectiveProfile?.account_type === 'customer' && <span className="account-type-badge customer-badge">CUSTOMER</span>} {effectiveProfile?.account_type === 'knox' && <span className="account-type-badge knox-badge">KNOX</span>}
-          </span>
-
-          {/* Only the owner is shown this button. */}
-          {isOwner && (
-            <button
-              className="outline-btn"
-              onClick={() => setAdminOpen(true)}
-            >
-              <Users size={16}/> Admin Panel
-            </button>
-          )}
-
-          <button className="outline-btn" onClick={logout}>
-            <LogOut size={16}/> Sign out
-          </button>
-        </div>
-      </header>
-
+      </aside>
+      <div className="app-content">
+        <header className="topbar redesigned-topbar">
+          <div className="page-heading"><span className="page-kicker">THE KNOX / WORKSPACE</span><h1>{activeSection === 'map' ? 'Interactive map' : activeSection === 'storages' ? 'Storages' : activeSection === 'orders' ? 'Orders' : activeSection === 'catalogue' ? 'Catalogue' : activeSection === 'crafting' ? 'Crafting workshop' : activeSection === 'calculator' ? 'Calculator' : 'Workspace'}</h1></div>
+          <div className="top-actions redesigned-actions">
+            <span className="live-dot">{activeSection === 'crafting' ? 'WORKSHOP ONLINE' : activeSection === 'orders' ? 'ORDER DESK ONLINE' : activeSection === 'catalogue' ? 'CATALOGUE ONLINE' : activeSection === 'calculator' ? 'CALCULATOR ONLINE' : activeSection === 'storages' ? 'STORAGES ONLINE' : activeSection === 'map' ? 'MAP ONLINE' : 'ACCOUNT ONLINE'}</span>
+            {isPreview && <span className="account-type-badge customer-badge">PREVIEW MODE</span>}
+            <button className="outline-btn mobile-signout" onClick={logout}><LogOut size={16}/></button>
+          </div>
+        </header>
       {isPreview && <div style={{position:'fixed',zIndex:2500,top:76,left:'50%',transform:'translateX(-50%)',background:'#382517',border:'1px solid #ff8a24',borderRadius:6,padding:'9px 14px',color:'#fff',display:'flex',alignItems:'center',gap:12,boxShadow:'0 5px 20px #0009'}}><strong>READ-ONLY PREVIEW · {effectiveProfile.username}</strong><button className="outline-btn" onClick={() => { setPreviewUser(null); setActiveSection('map'); }}>Exit preview</button></div>}
 
       {activeSection === 'calculator' && hasCalculatorAccess ? (
@@ -1497,6 +1495,7 @@ function App() {
       <footer className="mobile-foot">
         Unofficial fan-made project • Not affiliated with Rockstar Games
       </footer>
+      </div>
     </div>
   );
 }
