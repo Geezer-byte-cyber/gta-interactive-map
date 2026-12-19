@@ -199,6 +199,12 @@ function App() {
     return () => window.removeEventListener('popstate', syncStorageRoute);
   }, [activeSection]);
 
+  useEffect(() => {
+    if (activeSection !== 'storages' && window.location.pathname.startsWith('/storages')) {
+      window.history.pushState({}, '', '/');
+    }
+  }, [activeSection]);
+
   // Keep the last open panel across browser tab suspension and full page reloads.
   // Store it per account so one user never inherits another user's last section.
   useEffect(() => {
