@@ -93,6 +93,12 @@ function MapImage({ src }) {
   return src ? <ImageOverlay url={src} bounds={bounds} /> : null;
 }
 
+const workspaceSections = ['map', 'storages', 'orders', 'catalogue', 'crafting', 'calculator'];
+function workspaceRoute() {
+  const section = window.location.pathname.split('/')[1];
+  return workspaceSections.includes(section) || section === 'admin' ? section : '';
+}
+
 function App() {
   const [pins, setPins] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -100,7 +106,7 @@ function App() {
   const [profile, setProfile] = useState(null);
   const [permissions, setPermissions] = useState([]);
   const [moduleAccess, setModuleAccess] = useState(null);
-  const [activeSection, setActiveSection] = useState(() => window.location.pathname.startsWith('/storages') ? 'storages' : 'map');
+  const [activeSection, setActiveSection] = useState(() => workspaceSections.includes(workspaceRoute()) ? workspaceRoute() : 'map');
   const [authLoading, setAuthLoading] = useState(true);
 
   const [username, setUsername] = useState('');
@@ -193,20 +199,34 @@ function App() {
 
   useEffect(() => { localStorage.setItem('knox-hidden-categories', JSON.stringify(hiddenCategoryIds)); }, [hiddenCategoryIds]);
 
-  useEffect(() => {
-    const syncStorageRoute = () => {
-      if (window.location.pathname.startsWith('/storages')) setActiveSection('storages');
-      else if (activeSection === 'storages') setActiveSection('map');
-    };
-    window.addEventListener('popstate', syncStorageRoute);
-    return () => window.removeEventListener('popstate', syncStorageRoute);
-  }, [activeSection]);
+  const navigateWorkspace = (section) => {
+    if (section === 'admin' && !isOwner) return;
+    const path = '/' + section;
+    if (window.location.pathname !== path) window.history.pushState({}, '', path);
+    setAdminOpen(section === 'admin');
+    if (section !== 'admin') setActiveSection(section);
+  };
 
   useEffect(() => {
-    if (activeSection !== 'storages' && window.location.pathname.startsWith('/storages')) {
-      window.history.pushState({}, '', '/');
+    const syncRoute = () => {
+      const route = workspaceRoute();
+      setAdminOpen(route === 'admin' && isOwner);
+      if (workspaceSections.includes(route)) setActiveSection(route);
+      else if (!route) setActiveSection('map');
+    };
+    window.addEventListener('popstate', syncRoute);
+    return () => window.removeEventListener('popstate', syncRoute);
+  }, [isOwner]);
+
+  useEffect(() => {
+    if (!profile || !activeSection || isPreview) return;
+    const route = workspaceRoute();
+    if (route === 'admin' && isOwner) {
+      setAdminOpen(true);
+      return;
     }
-  }, [activeSection]);
+    if (route !== activeSection) window.history.replaceState({}, '', '/' + activeSection);
+  }, [activeSection, profile, isOwner, isPreview]);
 
   // Keep the last open panel across browser tab suspension and full page reloads.
   // Store it per account so one user never inherits another user's last section.
@@ -345,7 +365,8 @@ function App() {
       } catch {}
       setActiveSection(current => {
         // A direct storage URL takes priority over the saved section.
-        if (window.location.pathname.startsWith('/storages')) return allowedSections.storages ? 'storages' : (allowedSections.map ? 'map' : '');
+        const route = workspaceRoute();
+        if (route && allowedSections[route]) return route;
         if (savedSection && allowedSections[savedSection]) return savedSection;
         if (current && allowedSections[current]) return current;
         if (allowedSections.map) return 'map';
@@ -970,13 +991,13 @@ function App() {
         </div>
         <div className="sidebar-section-label">WORKSPACE</div>
         <nav className="primary-nav" aria-label="Main navigation">
-          {hasMapAccess && <button className={activeSection === 'map' ? 'nav-link active' : 'nav-link'} onClick={() => setActiveSection('map')}><Home size={18}/><span>Map</span></button>}
-          {hasStoragesAccess && <button className={activeSection === 'storages' ? 'nav-link active' : 'nav-link'} onClick={() => { window.history.pushState({}, '', '/storages'); setActiveSection('storages'); }}><Warehouse size={18}/><span>Storages</span></button>}
-          {(hasOrdersAccess || hasOwnOrdersAccess) && <button className={activeSection === 'orders' ? 'nav-link active' : 'nav-link'} onClick={() => setActiveSection('orders')}><ShoppingBag size={18}/><span>Orders</span></button>}
-          {hasCatalogueAccess && <button className={activeSection === 'catalogue' ? 'nav-link active' : 'nav-link'} onClick={() => setActiveSection('catalogue')}><BookOpen size={18}/><span>Catalogue</span></button>}
-          {hasCraftingAccess && <button className={activeSection === 'crafting' ? 'nav-link active' : 'nav-link'} onClick={() => setActiveSection('crafting')}><Wrench size={18}/><span>Crafting</span></button>}
-          {hasCalculatorAccess && <button className={activeSection === 'calculator' ? 'nav-link active' : 'nav-link'} onClick={() => setActiveSection('calculator')}><CalculatorIcon size={18}/><span>Calculator</span></button>}
-          {isOwner && <button className="nav-link admin-nav-link" onClick={() => setAdminOpen(true)}><ShieldCheck size={18}/><span>Admin</span></button>}
+          {hasMapAccess && <button className={activeSection === 'map' ? 'nav-link active' : 'nav-link'} onClick={() => navigateWorkspace('map')}><Home size={18}/><span>Map</span></button>}
+          {hasStoragesAccess && <button className={activeSection === 'storages' ? 'nav-link active' : 'nav-link'} onClick={() => navigateWorkspace('storages')}><Warehouse size={18}/><span>Storages</span></button>}
+          {(hasOrdersAccess || hasOwnOrdersAccess) && <button className={activeSection === 'orders' ? 'nav-link active' : 'nav-link'} onClick={() => navigateWorkspace('orders')}><ShoppingBag size={18}/><span>Orders</span></button>}
+          {hasCatalogueAccess && <button className={activeSection === 'catalogue' ? 'nav-link active' : 'nav-link'} onClick={() => navigateWorkspace('catalogue')}><BookOpen size={18}/><span>Catalogue</span></button>}
+          {hasCraftingAccess && <button className={activeSection === 'crafting' ? 'nav-link active' : 'nav-link'} onClick={() => navigateWorkspace('crafting')}><Wrench size={18}/><span>Crafting</span></button>}
+          {hasCalculatorAccess && <button className={activeSection === 'calculator' ? 'nav-link active' : 'nav-link'} onClick={() => navigateWorkspace('calculator')}><CalculatorIcon size={18}/><span>Calculator</span></button>}
+          {isOwner && <button className="nav-link admin-nav-link" onClick={() => navigateWorkspace('admin')}><ShieldCheck size={18}/><span>Admin</span></button>}
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-user">
@@ -1373,7 +1394,7 @@ function App() {
 
       {/* The Admin Panel is rendered only when the signed-in profile is the owner. */}
       {isOwner && adminOpen && (
-        <AdminPanel onClose={() => setAdminOpen(false)} onPreview={user => { setPreviewUser(user); setAdminOpen(false); setActiveSection(user.moduleAccess?.can_view_calculator ? 'calculator' : user.moduleAccess?.can_view_catalogue ? 'catalogue' : user.moduleAccess?.can_view_orders || user.moduleAccess?.can_view_own_orders ? 'orders' : user.moduleAccess?.can_view_crafting ? 'crafting' : user.moduleAccess?.can_view_storages ? 'storages' : 'map'); }} />
+        <AdminPanel onClose={() => navigateWorkspace(activeSection || 'map')} onPreview={user => { setPreviewUser(user); setAdminOpen(false); window.history.replaceState({}, '', '/'); setActiveSection(user.moduleAccess?.can_view_calculator ? 'calculator' : user.moduleAccess?.can_view_catalogue ? 'catalogue' : user.moduleAccess?.can_view_orders || user.moduleAccess?.can_view_own_orders ? 'orders' : user.moduleAccess?.can_view_crafting ? 'crafting' : user.moduleAccess?.can_view_storages ? 'storages' : 'map'); }} />
       )}
 
       {editing !== null && !rangeDrawing && (
