@@ -6,7 +6,7 @@ const blank = { name: '', description: '', price: '0.00', image_url: '', categor
 const isWeBuyCategory = name => String(name || '').trim().toLowerCase() === 'we buy';
 const money = value => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 }).format(Number(value || 0));
 
-export default function CataloguePanel({ isOwner, onClose, previewReadOnly = false, previewCategories = null }) {
+export default function CataloguePanel({ recordId, onRecordChange, isOwner, onClose, previewReadOnly = false, previewCategories = null }) {
   const [categories, setCategories] = useState([]);
   const [items, setItems] = useState([]);
   const [permissions, setPermissions] = useState([]);
@@ -41,11 +41,13 @@ export default function CataloguePanel({ isOwner, onClose, previewReadOnly = fal
   };
   useEffect(() => { load(); }, []);
 
+  const selectedItem = items.find(item => String(item.id) === recordId && (!previewReadOnly || visibleCategories.some(c => c.id === item.category_id)));
+  useEffect(() => { setEditing(null); setCategoryEditor(null); }, [recordId]);
   const visibleItems = useMemo(() => items.filter(item =>
     (!previewReadOnly || visibleCategories.some(c => c.id === item.category_id)) &&
-    (selectedCategory === 'all' || item.category_id === selectedCategory) &&
-    `${item.name} ${item.description || ''} ${categories.find(c => c.id === item.category_id)?.name || ''}`.toLowerCase().includes(search.toLowerCase())
-  ), [items, selectedCategory, search, categories, previewReadOnly, previewCategories]);
+    (recordId ? String(item.id) === recordId : (selectedCategory === 'all' || item.category_id === selectedCategory) &&
+    `${item.name} ${item.description || ''} ${categories.find(c => c.id === item.category_id)?.name || ''}`.toLowerCase().includes(search.toLowerCase()))
+  ), [items, selectedCategory, search, categories, previewReadOnly, previewCategories, recordId]);
 
   const openNew = categoryId => { setEditing('new'); setDraft({ ...blank, category_id: categoryId || categories.find(c => canAdd(c.id))?.id || '' }); };
   const openEdit = async item => {
@@ -68,7 +70,7 @@ export default function CataloguePanel({ isOwner, onClose, previewReadOnly = fal
   const remove = async item => {
     if (!window.confirm('Delete this catalogue item?')) return;
     const { error } = await supabase.from('catalogue_items').delete().eq('id', item.id);
-    if (error) setNotice(error.message); else { setNotice('Catalogue item deleted.'); await load(); }
+    if (error) setNotice(error.message); else { if (String(item.id) === recordId) onRecordChange(null, true); setNotice('Catalogue item deleted.'); await load(); }
   };
   const addCategory = () => { setCategoryName(''); setCategoryEditor('new'); };
   const renameCategory = category => { setCategoryName(category.name); setCategoryEditor(category); };
@@ -95,27 +97,27 @@ export default function CataloguePanel({ isOwner, onClose, previewReadOnly = fal
   return <div className="crafting-page catalogue-page">
     <div className="crafting-heading">
       <div><div className="eyebrow">KNOX HQ • PRICE LIST</div><h2>Catalogue</h2><p>Browse the available items and their prices. Orders are managed separately.</p></div>
-      <button className="outline-btn" onClick={onClose}><ArrowLeft size={15}/> Back</button>
+      <button className="outline-btn" onClick={recordId ? () => onRecordChange(null) : onClose}><ArrowLeft size={15}/> {recordId ? "All items" : "Back"}</button>
     </div>
     <div className="crafting-toolbar catalogue-toolbar">
       <label className="search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search catalogue items..."/></label>
       {isOwner && <button className="add-btn" onClick={addCategory}><Plus size={16}/> Add category</button>}
     </div>
     <div className="catalogue-category-tabs">
-      <button className={selectedCategory==='all'?'catalogue-chip active':'catalogue-chip'} onClick={()=>setSelectedCategory('all')}>All items</button>
-      {visibleCategories.map(c=><button key={c.id} className={`catalogue-chip${selectedCategory===c.id?' active':''}${isWeBuyCategory(c.name)?' catalogue-chip-buy':''}`} onClick={()=>setSelectedCategory(c.id)}>{c.name}</button>)}
+      <button className={selectedCategory==='all'?'catalogue-chip active':'catalogue-chip'} onClick={()=>{setSelectedCategory('all'); if(recordId) onRecordChange(null);}}>All items</button>
+      {visibleCategories.map(c=><button key={c.id} className={`catalogue-chip${selectedCategory===c.id?' active':''}${isWeBuyCategory(c.name)?' catalogue-chip-buy':''}`} onClick={()=>{setSelectedCategory(c.id); if(recordId) onRecordChange(null);}}>{c.name}</button>)}
     </div>
     {isOwner && !previewReadOnly && visibleCategories.length>0 && <details className="catalogue-category-manager"><summary><Tag size={14}/> Manage categories <span>{categories.length} categories</span></summary><div>{visibleCategories.map(c=><div key={c.id}><strong>{c.name}</strong><span><button className="outline-btn" onClick={()=>renameCategory(c)}><Pencil size={12}/> Rename</button><button className="danger-icon" onClick={()=>deleteCategory(c)} title="Delete category"><Trash2 size={13}/></button></span></div>)}</div></details>}
     {notice && <div className="crafting-notice">{notice}<button onClick={()=>setNotice('')}><X size={14}/></button></div>}
     {loading ? <div className="crafting-empty">Loading catalogue...</div> : visibleItems.length ? <div className="recipe-grid catalogue-grid">
       {visibleItems.map(item=><article className="recipe-card catalogue-card" key={item.id}>
         <div className="catalogue-item-image">{item.image_url ? <img src={item.image_url} alt={item.name}/> : <div><Package size={30}/><span>KNOX HQ</span></div>}</div>
-        <div className="recipe-card-head"><div><div className={`eyebrow${isWeBuyCategory(visibleCategories.find(c=>c.id===item.category_id)?.name)?' catalogue-buy-label':''}`}>{visibleCategories.find(c=>c.id===item.category_id)?.name || 'CATALOGUE ITEM'}</div><h3>{item.name}</h3></div><div className="recipe-actions">{canEdit(item.category_id)&&<button className="outline-btn" onClick={()=>openEdit(item)}>Edit</button>}{canDelete(item.category_id)&&<button className="danger-icon" onClick={()=>remove(item)} title="Delete item"><Trash2 size={14}/></button>}</div></div>
+        <div className="recipe-card-head"><div><div className={`eyebrow${isWeBuyCategory(visibleCategories.find(c=>c.id===item.category_id)?.name)?' catalogue-buy-label':''}`}>{visibleCategories.find(c=>c.id===item.category_id)?.name || 'CATALOGUE ITEM'}</div><h3>{item.name}</h3></div><div className="recipe-actions">{!recordId && <button className="outline-btn" onClick={() => onRecordChange(String(item.id))}>View item</button>}{canEdit(item.category_id)&&<button className="outline-btn" onClick={()=>openEdit(item)}>Edit</button>}{canDelete(item.category_id)&&<button className="danger-icon" onClick={()=>remove(item)} title="Delete item"><Trash2 size={14}/></button>}</div></div>
         {item.description && <p className="recipe-description">{item.description}</p>}
         <div className={`catalogue-price-row${isWeBuyCategory(visibleCategories.find(c=>c.id===item.category_id)?.name)?' catalogue-buy-price':''}`}><span>PRICE</span><strong>{money(item.price)}</strong></div>
       </article>)}
-    </div> : <div className="crafting-empty">{items.length ? 'No catalogue items match your search or category.' : 'No catalogue items have been added yet.'}</div>}
-    {visibleCategories.filter(c=>canAdd(c.id) && (selectedCategory==='all' || selectedCategory===c.id)).map(c=><button key={c.id} className="primary catalogue-add" onClick={()=>openNew(c.id)}><Plus size={15}/> Add item to {c.name}</button>)}
+    </div> : <div className="crafting-empty">{recordId && !selectedItem ? 'This item is unavailable or you no longer have access.' : items.length ? 'No catalogue items match your search or category.' : 'No catalogue items have been added yet.'}</div>}
+    {!recordId && visibleCategories.filter(c=>canAdd(c.id) && (selectedCategory==='all' || selectedCategory===c.id)).map(c=><button key={c.id} className="primary catalogue-add" onClick={()=>openNew(c.id)}><Plus size={15}/> Add item to {c.name}</button>)}
     {!previewReadOnly && categoryEditor!==null && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setCategoryEditor(null);}}><div className="modal editor-modal catalogue-modal">
       <button className="modal-close" onClick={()=>setCategoryEditor(null)}><X/></button>
       <div className="eyebrow">{categoryEditor==='new'?'NEW CATALOGUE CATEGORY':'EDIT CATALOGUE CATEGORY'}</div>
@@ -139,3 +141,4 @@ export default function CataloguePanel({ isOwner, onClose, previewReadOnly = fal
     </div></div>}
   </div>;
 }
+

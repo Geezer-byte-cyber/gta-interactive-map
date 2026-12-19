@@ -12,6 +12,7 @@ import CataloguePanel from './CataloguePanel';
 import CalculatorPanel from './CalculatorPanel';
 import StoragesPanel from './StoragesPanel';
 import knoxLogo from './knoxLogo';
+import { workspaceSections, parseWorkspacePath, workspacePath, resolveSection } from './workspaceRouting';
 import {
   Search, Plus, LogOut, X, Save, Trash2,
   Image as ImageIcon, MapPin, SlidersHorizontal,
@@ -93,19 +94,32 @@ function MapImage({ src }) {
   return src ? <ImageOverlay url={src} bounds={bounds} /> : null;
 }
 
-const workspaceSections = ['map', 'storages', 'orders', 'catalogue', 'crafting', 'calculator'];
-function workspaceRoute() {
-  const section = window.location.pathname.split('/')[1];
-  return workspaceSections.includes(section) || section === 'admin' ? section : '';
+const workspaceRoute = () => parseWorkspacePath(window.location.pathname).section;
+
+function RoutedMapPopup({ recordId, pin, zone }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!recordId || (!pin && !zone)) { map.closePopup(); return; }
+    const frame = requestAnimationFrame(() => map.eachLayer(layer => {
+      if (layer.options?.knoxRecordId !== recordId) return;
+      if (pin) map.panTo([pin.y, pin.x]);
+      else if (layer.getBounds) map.panTo(layer.getBounds().getCenter());
+      layer.openPopup?.();
+    }));
+    return () => cancelAnimationFrame(frame);
+  }, [map, recordId, pin, zone]);
+  return null;
 }
 
 function App() {
   const [pins, setPins] = useState([]);
+  const [mapRecordsLoaded, setMapRecordsLoaded] = useState(false);
   const [categories, setCategories] = useState([]);
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [permissions, setPermissions] = useState([]);
   const [moduleAccess, setModuleAccess] = useState(null);
+  const [route, setRoute] = useState(() => parseWorkspacePath(window.location.pathname));
   const [activeSection, setActiveSection] = useState(() => workspaceSections.includes(workspaceRoute()) ? workspaceRoute() : 'map');
   const [authLoading, setAuthLoading] = useState(true);
 
@@ -199,34 +213,57 @@ function App() {
 
   useEffect(() => { localStorage.setItem('knox-hidden-categories', JSON.stringify(hiddenCategoryIds)); }, [hiddenCategoryIds]);
 
-  const navigateWorkspace = (section) => {
-    if (section === 'admin' && !isOwner) return;
-    const path = '/' + section;
-    if (window.location.pathname !== path) window.history.pushState({}, '', path);
-    setAdminOpen(section === 'admin');
-    if (section !== 'admin') setActiveSection(section);
+  const allowedSections = { map: hasMapAccess, storages: hasStoragesAccess, orders: hasOrdersAccess || hasOwnOrdersAccess, catalogue: hasCatalogueAccess, crafting: hasCraftingAccess, calculator: hasCalculatorAccess, admin: isOwner };
+  const applyRoute = (next, replace = false) => {
+    const path = workspacePath(next.section, next.record);
+    if (window.location.pathname !== path) {
+      const current = parseWorkspacePath(window.location.pathname);
+      const state = next.section === 'admin' && current.section !== 'admin'
+        ? { knoxReturnPath: workspacePath(activeSection, current.section === activeSection ? current.record : null) }
+        : next.section === 'admin' ? window.history.state : {};
+      window.history[replace ? 'replaceState' : 'pushState'](state, '', path);
+    }
+    setRoute(next);
+    setAdminOpen(next.section === 'admin');
+    if (next.section !== 'admin') setActiveSection(next.section);
   };
+  const navigateWorkspace = (section, record = null, replace = false) => {
+    if (!allowedSections[section] && section) return;
+    applyRoute({ section, record }, replace);
+  };
+  const openStorages = () => {
+    let saved = null;
+    if (!isPreview && route.section !== 'storages') {
+      try { saved = localStorage.getItem('knox-last-storage-' + session?.user?.id); } catch {}
+    }
+    navigateWorkspace('storages', saved);
+  };
+  const closeWorkspace = () => navigateWorkspace(resolveSection('', { ...allowedSections, [activeSection]: false, admin: false }) || activeSection);
+  const recordRoute = section => ({
+    recordId: route.section === section ? route.record : null,
+    onRecordChange: (record, replace = false) => navigateWorkspace(section, record, replace)
+  });
 
   useEffect(() => {
+    if (!profile || profile.user_id !== session?.user?.id) return;
     const syncRoute = () => {
-      const route = workspaceRoute();
-      setAdminOpen(route === 'admin' && isOwner);
-      if (workspaceSections.includes(route)) setActiveSection(route);
-      else if (!route) setActiveSection('map');
+      const next = parseWorkspacePath(window.location.pathname);
+      const section = resolveSection(next.section, allowedSections, activeSection);
+      applyRoute({ section, record: section === next.section ? next.record : null }, true);
     };
+    syncRoute();
     window.addEventListener('popstate', syncRoute);
     return () => window.removeEventListener('popstate', syncRoute);
-  }, [isOwner]);
+  }, [profile, session?.user?.id, isPreview, hasMapAccess, hasStoragesAccess, hasOrdersAccess, hasOwnOrdersAccess, hasCatalogueAccess, hasCraftingAccess, hasCalculatorAccess, isOwner, activeSection]);
 
   useEffect(() => {
-    if (!profile || !activeSection || isPreview) return;
-    const route = workspaceRoute();
-    if (route === 'admin' && isOwner) {
-      setAdminOpen(true);
-      return;
-    }
-    if (route !== activeSection) window.history.replaceState({}, '', '/' + activeSection);
-  }, [activeSection, profile, isOwner, isPreview]);
+    const close = () => { setEditing(null); setMovingPinId(null); setRangeDrawing(false); setZoneDrawing(false); };
+    window.addEventListener('popstate', close);
+    return () => window.removeEventListener('popstate', close);
+  }, []);
+  useEffect(() => {
+    if (route.section !== 'map') { setEditing(null); setMovingPinId(null); setRangeDrawing(false); setZoneDrawing(false); }
+  }, [route.section]);
 
   // Keep the last open panel across browser tab suspension and full page reloads.
   // Store it per account so one user never inherits another user's last section.
@@ -242,14 +279,25 @@ function App() {
     [pins, effectivePermissions, isOwner, categories, hiddenCategoryIds, combatMode]
   );
 
+  const mapRecord = route.section === 'map' ? route.record : null;
+  const routedPin = visiblePins.find(p => String(p.id) === mapRecord && (!combatMode || categories.find(c => c.name === p.category)?.show_in_combat_mode === true));
+  const routedZone = canViewZones && combatMode ? communicationZones.find(z => 'zone-' + z.id === mapRecord) : null;
+  // A direct link to a permitted combat-only record must also restore its map mode.
+  useEffect(() => {
+    if (!mapRecord || !mapRecordsLoaded || !hasMapAccess) return;
+    const pin = pins.find(p => String(p.id) === mapRecord && canView(p.category));
+    const cat = pin && categories.find(c => c.name === pin.category);
+    if ((canViewZones && communicationZones.some(z => 'zone-' + z.id === mapRecord)) || cat?.combat_only) setCombatMode(true);
+    else if (cat && !cat.show_in_combat_mode && !combatOnlyLocked) setCombatMode(false);
+  }, [mapRecord, mapRecordsLoaded, pins, communicationZones, categories, canViewZones, hasMapAccess, combatOnlyLocked]);
   const filtered = useMemo(() =>
     visiblePins.filter(p =>
       (!combatMode || categories.find(c => c.name === p.category)?.show_in_combat_mode === true) &&
-      (category === 'All' || p.category === category) &&
+      (String(p.id) === mapRecord || (category === 'All' || p.category === category) &&
       `${p.title} ${p.description || ''} ${p.category}`
-        .toLowerCase().includes(query.toLowerCase())
+        .toLowerCase().includes(query.toLowerCase()))
     ),
-    [visiblePins, category, query, combatMode, categories]
+    [visiblePins, category, query, combatMode, categories, mapRecord]
   );
 
   useEffect(() => {
@@ -318,6 +366,9 @@ function App() {
         return;
       }
 
+      setMapRecordsLoaded(false);
+      setPins([]);
+      setCommunicationZones([]);
       const [{ data: profileData, error: profileError },
         { data: permissionData, error: permissionError },
         { data: moduleData, error: moduleError }] =
@@ -412,7 +463,7 @@ function App() {
       if (!alive) return;
 
       if (pinError) setNotice(pinError.message);
-      else setPins(pinData || []);
+      else { setPins(pinData || []); setMapRecordsLoaded(true); }
     };
 
     loadAccess();
@@ -625,6 +676,8 @@ function App() {
   };
 
   const logout = async () => {
+    window.history.replaceState({}, '', '/');
+    setRoute({ section: '', record: null });
     setAdminOpen(false);
     try {
       if (session?.user?.id) localStorage.removeItem(`knox-last-section-${session.user.id}`);
@@ -901,7 +954,7 @@ function App() {
     );
   }
 
-  if (authLoading || (session && !profile)) {
+  if (authLoading || (session && (!profile || profile.user_id !== session.user.id))) {
     return (
       <div className="app-shell">
         <div className="auth-modal modal" style={{ margin: '12vh auto', maxWidth: 440, textAlign: 'center' }}>
@@ -992,12 +1045,12 @@ function App() {
         <div className="sidebar-section-label">WORKSPACE</div>
         <nav className="primary-nav" aria-label="Main navigation">
           {hasMapAccess && <button className={activeSection === 'map' ? 'nav-link active' : 'nav-link'} onClick={() => navigateWorkspace('map')}><Home size={18}/><span>Map</span></button>}
-          {hasStoragesAccess && <button className={activeSection === 'storages' ? 'nav-link active' : 'nav-link'} onClick={() => navigateWorkspace('storages')}><Warehouse size={18}/><span>Storages</span></button>}
+          {hasStoragesAccess && <button className={activeSection === 'storages' ? 'nav-link active' : 'nav-link'} onClick={openStorages}><Warehouse size={18}/><span>Storages</span></button>}
           {(hasOrdersAccess || hasOwnOrdersAccess) && <button className={activeSection === 'orders' ? 'nav-link active' : 'nav-link'} onClick={() => navigateWorkspace('orders')}><ShoppingBag size={18}/><span>Orders</span></button>}
           {hasCatalogueAccess && <button className={activeSection === 'catalogue' ? 'nav-link active' : 'nav-link'} onClick={() => navigateWorkspace('catalogue')}><BookOpen size={18}/><span>Catalogue</span></button>}
           {hasCraftingAccess && <button className={activeSection === 'crafting' ? 'nav-link active' : 'nav-link'} onClick={() => navigateWorkspace('crafting')}><Wrench size={18}/><span>Crafting</span></button>}
           {hasCalculatorAccess && <button className={activeSection === 'calculator' ? 'nav-link active' : 'nav-link'} onClick={() => navigateWorkspace('calculator')}><CalculatorIcon size={18}/><span>Calculator</span></button>}
-          {isOwner && <button className="nav-link admin-nav-link" onClick={() => navigateWorkspace('admin')}><ShieldCheck size={18}/><span>Admin</span></button>}
+          {isOwner && <button className={adminOpen ? "nav-link admin-nav-link active" : "nav-link admin-nav-link"} onClick={() => navigateWorkspace('admin')}><ShieldCheck size={18}/><span>Admin</span></button>}
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-user">
@@ -1010,25 +1063,25 @@ function App() {
       </aside>
       <div className="app-content">
         <header className="topbar redesigned-topbar">
-          <div className="page-heading"><span className="page-kicker">THE KNOX / WORKSPACE</span><h1>{activeSection === 'map' ? 'Map' : activeSection === 'storages' ? 'Storages' : activeSection === 'orders' ? 'Orders' : activeSection === 'catalogue' ? 'Catalogue' : activeSection === 'crafting' ? 'Crafting workshop' : activeSection === 'calculator' ? 'Calculator' : 'Workspace'}</h1></div>
+          <div className="page-heading"><span className="page-kicker">THE KNOX / WORKSPACE</span><h1>{adminOpen ? 'Admin' : activeSection === 'map' ? 'Map' : activeSection === 'storages' ? 'Storages' : activeSection === 'orders' ? 'Orders' : activeSection === 'catalogue' ? 'Catalogue' : activeSection === 'crafting' ? 'Crafting workshop' : activeSection === 'calculator' ? 'Calculator' : 'Workspace'}</h1></div>
           <div className="top-actions redesigned-actions">
             <span className="live-dot">{activeSection === 'crafting' ? 'WORKSHOP ONLINE' : activeSection === 'orders' ? 'ORDER DESK ONLINE' : activeSection === 'catalogue' ? 'CATALOGUE ONLINE' : activeSection === 'calculator' ? 'CALCULATOR ONLINE' : activeSection === 'storages' ? 'STORAGES ONLINE' : activeSection === 'map' ? 'MAP ONLINE' : 'ACCOUNT ONLINE'}</span>
             {isPreview && <span className="account-type-badge customer-badge">PREVIEW MODE</span>}
             <button className="outline-btn mobile-signout" onClick={logout}><LogOut size={16}/></button>
           </div>
         </header>
-      {isPreview && <div style={{position:'fixed',zIndex:2500,top:76,left:'50%',transform:'translateX(-50%)',background:'#382517',border:'1px solid #ff8a24',borderRadius:6,padding:'9px 14px',color:'#fff',display:'flex',alignItems:'center',gap:12,boxShadow:'0 5px 20px #0009'}}><strong>READ-ONLY PREVIEW · {effectiveProfile.username}</strong><button className="outline-btn" onClick={() => { setPreviewUser(null); setActiveSection('map'); }}>Exit preview</button></div>}
+      {isPreview && <div style={{position:'fixed',zIndex:2500,top:76,left:'50%',transform:'translateX(-50%)',background:'#382517',border:'1px solid #ff8a24',borderRadius:6,padding:'9px 14px',color:'#fff',display:'flex',alignItems:'center',gap:12,boxShadow:'0 5px 20px #0009'}}><strong>READ-ONLY PREVIEW · {effectiveProfile.username}</strong><button className="outline-btn" onClick={() => { setPreviewUser(null); applyRoute({ section: 'map', record: null }, true); }}>Exit preview</button></div>}
 
       {activeSection === 'calculator' && hasCalculatorAccess ? (
-        <CalculatorPanel onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasCatalogueAccess ? 'catalogue' : (hasCraftingAccess ? 'crafting' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : ''))))} />
+        <CalculatorPanel key={isPreview ? "preview-" + previewUser.user_id : session?.user?.id} userId={isPreview ? null : session?.user?.id} previewCategories={isPreview && effectiveProfile?.account_type !== "knox" ? previewUser?.cataloguePermissions || [] : null} onClose={closeWorkspace} />
       ) : activeSection === 'catalogue' && hasCatalogueAccess ? (
-        <CataloguePanel isOwner={isOwner} previewReadOnly={isPreview} previewCategories={previewUser?.cataloguePermissions} onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasCraftingAccess ? 'crafting' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : '')))} />
+        <CataloguePanel {...recordRoute("catalogue")} key={isPreview ? "preview-" + previewUser.user_id : session?.user?.id} isOwner={isOwner} previewReadOnly={isPreview} previewCategories={isPreview ? previewUser?.cataloguePermissions || [] : null} onClose={closeWorkspace} />
       ) : activeSection === 'crafting' && hasCraftingAccess ? (
-        <CraftingPanel permissions={{ isOwner, canAdd: (!isPreview && effectiveModuleAccess?.can_add_recipes), canEdit: (!isPreview && effectiveModuleAccess?.can_edit_recipes), canDelete: (!isPreview && effectiveModuleAccess?.can_delete_recipes), canViewHidden: effectiveModuleAccess?.can_view_hidden_recipes, canViewLibrary: effectiveModuleAccess?.can_view_recipe_library }} onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : ''))} />
+        <CraftingPanel userId={isPreview ? null : session?.user?.id} {...recordRoute("crafting")} key={isPreview ? "preview-" + previewUser.user_id : session?.user?.id} permissions={{ isOwner, canAdd: (!isPreview && effectiveModuleAccess?.can_add_recipes), canEdit: (!isPreview && effectiveModuleAccess?.can_edit_recipes), canDelete: (!isPreview && effectiveModuleAccess?.can_delete_recipes), canViewHidden: effectiveModuleAccess?.can_view_hidden_recipes, canViewLibrary: effectiveModuleAccess?.can_view_recipe_library }} onClose={closeWorkspace} />
       ) : activeSection === 'storages' && hasStoragesAccess ? (
-        <StoragesPanel userId={session?.user?.id || null} initialStorageId={window.location.pathname.match(/^\/storages\/([^/]+)\/?$/)?.[1] || null} isOwner={isOwner} accountType={effectiveProfile?.account_type} permissions={{ canAdd: (!isPreview && effectiveModuleAccess?.can_add_storages), canEdit: (!isPreview && effectiveModuleAccess?.can_edit_storages), canDelete: (!isPreview && effectiveModuleAccess?.can_delete_storages) }} readOnly={isPreview} allowedStorageIds={previewUser?.storageIds || []} onClose={() => setActiveSection(hasMapAccess ? 'map' : (hasCraftingAccess ? 'crafting' : (hasOrdersAccess || hasOwnOrdersAccess ? 'orders' : (hasCatalogueAccess ? 'catalogue' : ''))))} />
+        <StoragesPanel {...recordRoute("storages")} key={isPreview ? "preview-" + previewUser.user_id : session?.user?.id} userId={isPreview ? null : session?.user?.id || null} isOwner={isOwner} accountType={effectiveProfile?.account_type} permissions={{ canAdd: (!isPreview && effectiveModuleAccess?.can_add_storages), canEdit: (!isPreview && effectiveModuleAccess?.can_edit_storages), canDelete: (!isPreview && effectiveModuleAccess?.can_delete_storages) }} readOnly={isPreview} allowedStorageIds={previewUser?.storageIds || []} onClose={closeWorkspace} />
       ) : activeSection === 'orders' && (hasOrdersAccess || hasOwnOrdersAccess) ? (
-        <OrdersPanel isCustomer={!isOwner && !hasOrdersAccess && hasOwnOrdersAccess} canManage={!isPreview && (isOwner || hasOrdersAccess)} canCreate={!isPreview && (isOwner || effectiveModuleAccess?.can_create_orders === true)} canEdit={!isPreview && (isOwner || effectiveModuleAccess?.can_edit_orders === true)} canDelete={!isPreview && (isOwner || effectiveModuleAccess?.can_delete_orders === true)} canManageCustomers={isOwner || effectiveModuleAccess?.can_manage_customers === true} canOverridePrices={isOwner || effectiveModuleAccess?.can_override_order_prices === true} username={effectiveProfile?.username || ''} previewUserId={isPreview && effectiveProfile?.account_type === 'customer' ? previewUser.user_id : null} previewReadOnly={isPreview} />
+        <OrdersPanel {...recordRoute("orders")} key={isPreview ? "preview-" + previewUser.user_id : session?.user?.id} isCustomer={!isOwner && !hasOrdersAccess && hasOwnOrdersAccess} canManage={!isPreview && (isOwner || hasOrdersAccess)} canCreate={!isPreview && (isOwner || effectiveModuleAccess?.can_create_orders === true)} canEdit={!isPreview && (isOwner || effectiveModuleAccess?.can_edit_orders === true)} canDelete={!isPreview && (isOwner || effectiveModuleAccess?.can_delete_orders === true)} canManageCustomers={isOwner || effectiveModuleAccess?.can_manage_customers === true} canOverridePrices={isOwner || effectiveModuleAccess?.can_override_order_prices === true} username={effectiveProfile?.username || ''} previewUserId={isPreview && effectiveProfile?.account_type === 'customer' ? previewUser.user_id : null} previewReadOnly={isPreview} />
       ) : hasMapAccess ? (
       <main className="layout">
         <aside className="sidebar">
@@ -1229,6 +1282,7 @@ function App() {
                 className="pin-row"
                 key={p.id}
                 onClick={() => {
+                  navigateWorkspace("map", String(p.id));
                   if (canEdit(p.category) || canDelete(p.category)) {
                     editPin(p);
                   } else {
@@ -1306,7 +1360,7 @@ function App() {
 
               <ClickCapture active={rangeDrawing || zoneDrawing || (category.toLowerCase() !== 'names' && (isOwner || visibleCategories.some(c => canAdd(c.name))))} onPick={handleMapPick}/>
               {zoneDrawing && zonePoints.length > 1 && <Polyline positions={zonePoints.map(point=>[point.y,point.x])} pathOptions={{color:zoneColor,weight:3,dashArray:'7 5'}}/>}
-              {canViewZones && combatMode && communicationZones.map(zone => <Polygon key={`zone-${zone.id}`} positions={(zone.coordinates||[]).map(point=>[point.y,point.x])} pathOptions={{color:zone.color,fillColor:zone.color,fillOpacity:0.24,weight:3}}><ZoneNameLabel zone={zone} /><Popup><div className="popup-content"><b>{zone.name}</b><small>COMMUNICATION AREA</small>{canEditZones && <button onClick={()=>editZone(zone)}>Edit name / colour</button>}{canDeleteZones && <button onClick={()=>removeZone(zone)}>Delete area</button>}</div></Popup></Polygon>)}
+              {canViewZones && combatMode && communicationZones.map(zone => <Polygon key={`zone-${zone.id}`} knoxRecordId={`zone-${zone.id}`} eventHandlers={{click: () => navigateWorkspace("map", "zone-" + zone.id)}} positions={(zone.coordinates||[]).map(point=>[point.y,point.x])} pathOptions={{color:zone.color,fillColor:zone.color,fillOpacity:0.24,weight:3}}><ZoneNameLabel zone={zone} /><Popup><div className="popup-content"><b>{zone.name}</b><small>COMMUNICATION AREA</small>{canEditZones && <button onClick={()=>editZone(zone)}>Edit name / colour</button>}{canDeleteZones && <button onClick={()=>removeZone(zone)}>Delete area</button>}</div></Popup></Polygon>)}
               {rangeDrawing && rangePoints.length > 1 && <Polyline positions={rangePoints.map(point => [point.y, point.x])} pathOptions={{ color: '#ff8a24', weight: 3, dashArray: '6 6' }}/>}
               {filtered.filter(p => Array.isArray(p.range_coordinates) && p.range_coordinates.length >= 3 && categories.find(c => c.name === p.category)?.allow_ranges).map(p => <Polygon key={`range-${p.id}`} positions={p.range_coordinates.map(point => [point.y, point.x])} pathOptions={{ color: categoryColor(p.category), fillColor: categoryColor(p.category), fillOpacity: 0.22, weight: 2 }}/>)}
 
@@ -1329,10 +1383,12 @@ function App() {
               {filtered.map(p => (
                 <Marker
                   key={p.id}
+                  knoxRecordId={String(p.id)}
                   position={[p.y, p.x]}
                   icon={iconFor(categoryColor(p.category))}
                   draggable={movingPinId === p.id && canEdit(p.category)}
                   eventHandlers={{
+                    click: () => navigateWorkspace("map", String(p.id)),
                     dragend: (e) => {
                       if (movingPinId !== p.id || !canEdit(p.category)) return;
                       const pos = e.target.getLatLng();
@@ -1361,9 +1417,10 @@ function App() {
                   </Popup>
                 </Marker>
               ))}
+              <RoutedMapPopup recordId={mapRecord} pin={routedPin} zone={routedZone}/>
             </MapContainer>
 
-            {zoneDrawing ? <div className="placing-banner range-banner"><Crosshair size={16}/> DRAWING AREA · {zonePoints.length} POINTS <button onClick={()=>setZonePoints(points=>points.slice(0,-1))} disabled={!zonePoints.length}>Undo</button><button onClick={finishZoneDrawing}>Save area</button><button onClick={cancelZoneDrawing}>Cancel</button></div> : rangeDrawing ? <div className="placing-banner range-banner"><Crosshair size={16}/> DRAWING PIN RANGE · {rangePoints.length} POINTS <button onClick={() => setRangePoints(points => points.slice(0, -1))} disabled={!rangePoints.length}>Undo</button><button onClick={finishRangeDrawing}>Finish</button><button onClick={cancelRangeDrawing}>Cancel</button></div> : <div className="placing-banner"><Crosshair size={16}/>{isOwner || visibleCategories.some(c => canAdd(c.name)) ? 'CLICK THE MAP TO SELECT A LOCATION' : 'MAP VIEW ONLY'}{selectedPosition && <button onClick={() => setSelectedPosition(null)}>Clear selection</button>}</div>}
+            {zoneDrawing ? <div className="placing-banner range-banner"><Crosshair size={16}/> DRAWING AREA · {zonePoints.length} POINTS <button onClick={()=>setZonePoints(points=>points.slice(0,-1))} disabled={!zonePoints.length}>Undo</button><button onClick={finishZoneDrawing}>Save area</button><button onClick={cancelZoneDrawing}>Cancel</button></div> : rangeDrawing ? <div className="placing-banner range-banner"><Crosshair size={16}/> DRAWING PIN RANGE · {rangePoints.length} POINTS <button onClick={() => setRangePoints(points => points.slice(0, -1))} disabled={!rangePoints.length}>Undo</button><button onClick={finishRangeDrawing}>Finish</button><button onClick={cancelRangeDrawing}>Cancel</button></div> : <div className="placing-banner"><Crosshair size={16}/>{isOwner || visibleCategories.some(c => canAdd(c.name)) ? 'CLICK THE MAP TO SELECT A LOCATION' : 'MAP VIEW ONLY'}{selectedPosition && <button onClick={() => setSelectedPosition(null)}>Clear selection</button>}{mapRecord && <>{mapRecordsLoaded && !routedPin && !routedZone && <span>Location unavailable or hidden.</span>}<button onClick={() => navigateWorkspace('map')}>Clear location</button></>}</div>}
 
             <div className="map-coord">
               KNOX HQ MAP
@@ -1394,7 +1451,15 @@ function App() {
 
       {/* The Admin Panel is rendered only when the signed-in profile is the owner. */}
       {isOwner && adminOpen && (
-        <AdminPanel onClose={() => navigateWorkspace(activeSection || 'map')} onPreview={user => { setPreviewUser(user); setAdminOpen(false); window.history.replaceState({}, '', '/'); setActiveSection(user.moduleAccess?.can_view_calculator ? 'calculator' : user.moduleAccess?.can_view_catalogue ? 'catalogue' : user.moduleAccess?.can_view_orders || user.moduleAccess?.can_view_own_orders ? 'orders' : user.moduleAccess?.can_view_crafting ? 'crafting' : user.moduleAccess?.can_view_storages ? 'storages' : 'map'); }} />
+        <AdminPanel {...recordRoute("admin")} onClose={() => {
+          const back = parseWorkspacePath(window.history.state?.knoxReturnPath || workspacePath(activeSection));
+          navigateWorkspace(allowedSections[back.section] && back.section !== 'admin' ? back.section : 'map', back.record);
+        }} onPreview={user => {
+          const access = user.moduleAccess || {};
+          const section = resolveSection('', { map: access.can_view_map || access.can_lock_combat_mode_only, storages: user.account_type === 'knox' && access.can_view_storages, orders: access.can_view_orders || access.can_view_own_orders, catalogue: access.can_view_catalogue, crafting: access.can_view_crafting, calculator: access.can_view_calculator });
+          setPreviewUser(user);
+          applyRoute({ section, record: null }, true);
+        }} />
       )}
 
       {editing !== null && !rangeDrawing && (
@@ -1523,3 +1588,4 @@ function App() {
 }
 
 export default App;
+

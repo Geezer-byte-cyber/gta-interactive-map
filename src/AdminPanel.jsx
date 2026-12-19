@@ -61,12 +61,12 @@ const secondaryStyle = {
   border: '1px solid #59391f'
 };
 
-export default function AdminPanel({ onClose, onPreview }) {
+export default function AdminPanel({ onClose, onPreview, recordId, onRecordChange }) {
   const [users, setUsers] = useState([]);
   const [categories, setCategories] = useState([]);
   const [catalogueCategories, setCatalogueCategories] = useState([]);
   const [cataloguePermissions, setCataloguePermissions] = useState([]);
-  const [selectedId, setSelectedId] = useState('');
+  const selectedId = recordId || '';
   const [permissions, setPermissions] = useState([]);
   const [moduleAccess, setModuleAccess] = useState({ can_view_map: false, can_view_crafting: false, can_add_recipes: false, can_edit_recipes: false, can_delete_recipes: false, can_view_hidden_recipes: false, can_view_recipe_library: false, can_view_orders: false, can_create_orders: false, can_edit_orders: false, can_delete_orders: false, can_manage_customers: false, can_view_own_orders: false, can_override_order_prices: false, can_view_catalogue: false, can_view_calculator: false, can_view_storages: false, can_add_storages: false, can_edit_storages: false, can_delete_storages: false, can_view_combat_zones: false, can_create_combat_zones: false, can_edit_combat_zones: false, can_delete_combat_zones: false, can_lock_combat_mode_only: false });
   const [accountMarker, setAccountMarker] = useState('knox');
@@ -113,10 +113,7 @@ export default function AdminPanel({ onClose, onPreview }) {
       setCategories(data.categories || []);
       setCatalogueCategories(data.catalogueCategories || []);
 
-      const currentId = selectedId;
-      if (currentId && !(data.users || []).some(u => u.user_id === currentId)) {
-        setSelectedId('');
-      }
+
     } catch (error) {
       setNotice(error.message || 'Could not load users.');
     }
@@ -316,7 +313,7 @@ export default function AdminPanel({ onClose, onPreview }) {
         userId: user.user_id
       });
 
-      if (selectedId === user.user_id) setSelectedId('');
+      if (selectedId === user.user_id) onRecordChange(null, true);
       if (passwordUser === user.user_id) setPasswordUser('');
 
       setNotice(`Account "${user.username}" deleted.`);
@@ -516,9 +513,7 @@ export default function AdminPanel({ onClose, onPreview }) {
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button
                       style={secondaryStyle}
-                      onClick={() => setSelectedId(
-                        selectedId === user.user_id ? '' : user.user_id
-                      )}
+                      onClick={() => onRecordChange(selectedId === user.user_id ? null : String(user.user_id))}
                     >
                       <ShieldCheck size={14}/>
                       {selectedId === user.user_id ? 'Close permissions' : 'Permissions'}
@@ -545,6 +540,7 @@ export default function AdminPanel({ onClose, onPreview }) {
           )}
         </section>
 
+        {!loading && recordId && !selectedUser && <div style={cardStyle}>This account is unavailable. <button style={secondaryStyle} onClick={() => onRecordChange(null)}>All accounts</button></div>}
         {selectedUser && (
           <section style={{
             border: '1px solid #75451e',
@@ -850,3 +846,4 @@ export default function AdminPanel({ onClose, onPreview }) {
     </div>
   );
 }
+

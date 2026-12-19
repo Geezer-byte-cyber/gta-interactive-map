@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import { Plus, X, Save, Trash2, ArrowLeft, Copy, ShieldCheck, Package, History, Minus, RefreshCw, Search } from 'lucide-react';
 
@@ -6,7 +6,7 @@ const emptyStorage = () => ({ name: '', type: 'container', capacity: '', pincode
 const emptyItem = () => ({ name: '', quantity: '1', unitWeight: '', isBoxed: false });
 const emptyPinnedItem = () => ({ name: '', unitWeight: '', isBoxed: false });
 
-export default function StoragesPanel({ isOwner, permissions = {}, accountType, onClose, readOnly = false, allowedStorageIds = null, initialStorageId = null, userId = null }) {
+export default function StoragesPanel({ isOwner, permissions = {}, accountType, onClose, readOnly = false, allowedStorageIds = null, recordId = null, onRecordChange, userId = null }) {
   const [storages, setStorages] = useState([]);
   const [users, setUsers] = useState([]);
   const [accessByStorage, setAccessByStorage] = useState({});
@@ -14,7 +14,8 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [draft, setDraft] = useState(emptyStorage());
   const [editing, setEditing] = useState(null);
-  const [selectedStorage, setSelectedStorage] = useState(null);
+  const selectedStorage = storages.find(storage => String(storage.id) === recordId) || null;
+  const [inventoryStorageId, setInventoryStorageId] = useState(null);
   const [items, setItems] = useState([]);
   const [itemSearch, setItemSearch] = useState('');
   const [movements, setMovements] = useState([]);
@@ -43,21 +44,6 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
     else {
       const visibleStorages = readOnly && Array.isArray(allowedStorageIds) ? (data || []).filter(item => allowedStorageIds.includes(item.id)) : (data || []);
       setStorages(visibleStorages);
-      // Restore the last opened safe/container if the browser recreates this tab.
-      // A specific storage URL takes priority over the saved selection.
-      let savedStorageId = '';
-      try {
-        savedStorageId = userId ? localStorage.getItem(`knox-last-storage-${userId}`) || '' : '';
-      } catch {}
-      const requestedStorageId = initialStorageId || window.location.pathname.match(/^\/storages\/([^/]+)\/?$/)?.[1] || savedStorageId;
-      if (requestedStorageId) {
-        const requestedStorage = visibleStorages.find(item => item.id === requestedStorageId);
-        if (requestedStorage) setSelectedStorage(requestedStorage);
-        else {
-          try { if (userId) localStorage.removeItem(`knox-last-storage-${userId}`); } catch {}
-          setNotice('Your last opened storage could not be found or you no longer have access to it.');
-        }
-      }
       const storageIds = visibleStorages.map(item => item.id);
       if (storageIds.length) {
         const { data: inventoryRows, error: inventoryError } = await supabase.from('storage_items').select('storage_id,quantity,unit_weight').in('storage_id', storageIds);
@@ -84,16 +70,20 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
     setLoading(false);
   };
 
+  const currentRecord = useRef(recordId);
+  currentRecord.current = recordId;
   const loadInventory = async storage => {
     const [{ data: itemData, error: itemError }, { data: movementData, error: movementError }, { data: pinnedData, error: pinnedError }] = await Promise.all([
       supabase.from('storage_items').select('*').eq('storage_id', storage.id).order('name'),
       supabase.from('storage_item_movements').select('*').eq('storage_id', storage.id).order('created_at', { ascending: false }).limit(25),
       supabase.from('storage_pinned_items').select('*').eq('storage_id', storage.id).order('name')
     ]);
+    if (currentRecord.current !== String(storage.id)) return;
     if (itemError || movementError || pinnedError) {
       setNotice(itemError?.message || movementError?.message || pinnedError?.message);
       return;
     }
+    setInventoryStorageId(String(storage.id));
     setItems(itemData || []);
     setPinnedItems(pinnedData || []);
     setMovements(movementData || []);
@@ -111,20 +101,17 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
   }, []);
 
   useEffect(() => {
-    if (selectedStorage) loadInventory(selectedStorage);
+    setItems([]); setPinnedItems([]); setMovements([]); setInventoryStorageId(null);
+    setItemSearch(''); setRowActions({}); setEditing(null); setItemDraft(emptyItem()); setPinnedDraft(emptyPinnedItem());
+    if (selectedStorage) {
+      try { if (userId) localStorage.setItem('knox-last-storage-' + userId, String(selectedStorage.id)); } catch {}
+      loadInventory(selectedStorage);
+    }
   }, [selectedStorage?.id]);
-
-  useEffect(() => {
-    const syncSelectedStorage = () => {
-      const match = window.location.pathname.match(/^\/storages\/([^/]+)\/?$/);
-      const id = match?.[1] || null;
-      if (!id) { setSelectedStorage(null); return; }
-      const storage = storages.find(item => item.id === id);
-      if (storage) setSelectedStorage(storage);
-    };
-    window.addEventListener('popstate', syncSelectedStorage);
-    return () => window.removeEventListener('popstate', syncSelectedStorage);
-  }, [storages]);
+  const selectStorage = id => {
+    if (!id) { try { if (userId) localStorage.removeItem('knox-last-storage-' + userId); } catch {} }
+    onRecordChange(id ? String(id) : null);
+  };
 
   const setField = (key, value) => setDraft(current => ({ ...current, [key]: value }));
   const openNew = () => {
@@ -179,7 +166,7 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
     if (!canDelete || !window.confirm(`Delete storage "${storage.name}" and its inventory history?`)) return;
     const { error } = await supabase.from('storages').delete().eq('id', storage.id);
     if (error) setNotice(error.message);
-    else { setNotice('Storage deleted.'); await load(); }
+    else { if (String(storage.id) === recordId) onRecordChange(null, true); setNotice('Storage deleted.'); await load(); }
   };
 
   const copyPin = async storage => {
@@ -268,10 +255,10 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
           {canAdd && !readOnly && <button className="add-btn" onClick={openNew}><Plus size={16}/> Add storage</button>}
         </div>
         {notice && <div className="crafting-notice" role="status">{notice}<button onClick={() => setNotice('')}><X size={14}/></button></div>}
-        {loading ? <p>Loading storages...</p> : !storages.length ? <div className="crafting-empty">No storages have been assigned to your account.</div> : (
+        {!loading && recordId && <div className="crafting-empty">This storage is unavailable or you no longer have access. <button className="outline-btn" onClick={() => selectStorage(null)}>All storages</button></div>}{loading ? <p>Loading storages...</p> : !storages.length ? <div className="crafting-empty">No storages have been assigned to your account.</div> : (
           <div className="recipe-grid">
             {storages.map(storage => (
-              <article className="recipe-card storage-card" key={storage.id} onClick={() => { window.history.pushState({}, '', `/storages/${storage.id}`); try { if (userId) localStorage.setItem(`knox-last-storage-${userId}`, storage.id); } catch {} setSelectedStorage(storage); }} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { window.history.pushState({}, '', `/storages/${storage.id}`); try { if (userId) localStorage.setItem(`knox-last-storage-${userId}`, storage.id); } catch {} setSelectedStorage(storage); } }}>
+              <article className="recipe-card storage-card" key={storage.id} onClick={() => { selectStorage(storage.id); }} role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectStorage(storage.id); } }}>
                 <div className="recipe-card-head">
                   <div><div className="eyebrow">{storage.type === 'safe' ? 'SAFE' : 'CONTAINER'}</div><h3>{storage.name}</h3></div>
                   <div className="recipe-actions" onClick={e => e.stopPropagation()}>
@@ -296,10 +283,10 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
             ))}
           </div>
         )}
-      </> : <>
+      </> : inventoryStorageId !== recordId ? <div className="crafting-empty"><p>{notice || "Loading storage inventory..."}</p><button className="outline-btn" onClick={() => selectStorage(null)}>All storages</button><button className="outline-btn" onClick={() => loadInventory(selectedStorage)}>Retry</button></div> : <>
         <div className="crafting-heading">
           <div><div className="eyebrow">STORAGE INVENTORY & MOVEMENT LOG</div><h2>{selectedStorage.name}</h2><p>{selectedStorage.type === 'safe' ? 'Safe' : 'Container'} · {selectedStorage.description || 'Track items stored here'}</p></div>
-          <button className="outline-btn" onClick={() => { window.history.pushState({}, '', '/storages'); try { if (userId) localStorage.removeItem(`knox-last-storage-${userId}`); } catch {} setSelectedStorage(null); setNotice(''); }}><ArrowLeft size={15}/> All storages</button>
+          <button className="outline-btn" onClick={() => { try { if (userId) localStorage.removeItem(`knox-last-storage-${userId}`); } catch {} selectStorage(null); setNotice(''); }}><ArrowLeft size={15}/> All storages</button>
         </div>
         {notice && <div className="crafting-notice" role="status">{notice}<button onClick={() => setNotice('')}><X size={14}/></button></div>}
         <div className="storage-capacity">
@@ -398,3 +385,4 @@ export default function StoragesPanel({ isOwner, permissions = {}, accountType, 
     </div>
   );
 }
+

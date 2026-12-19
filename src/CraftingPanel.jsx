@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
+import { readCraftingDraft } from './workspaceRouting';
 import { Plus, X, Save, Trash2, Calculator, Search, ArrowLeft, BookOpen } from 'lucide-react';
 
 const emptyRecipe = () => ({ name: '', description: '', output_name: '', output_quantity: 1, is_hidden: false, ingredients: [{ name: '', quantity: 1 }] });
@@ -10,22 +11,28 @@ const matchesWordStarts = (text, query) => {
   return terms.length > 0 && terms.every(term => words.some(word => word.startsWith(term)));
 };
 
-export default function CraftingPanel({ onClose, permissions = {} }) {
+export default function CraftingPanel({ onClose, permissions = {}, recordId, onRecordChange, userId }) {
+  const [initialAmount] = useState(() => { try { return readCraftingDraft(userId, window.localStorage); } catch { return readCraftingDraft(null); } });
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState(emptyRecipe());
-  const [desired, setDesired] = useState('1');
-  const [calculatedDesired, setCalculatedDesired] = useState('1');
-  const [selectedRecipeId, setSelectedRecipeId] = useState('');
+  const [desired, setDesired] = useState(initialAmount.desired);
+  const [calculatedDesired, setCalculatedDesired] = useState(initialAmount.calculatedDesired);
+  const selectedRecipeId = recordId && recordId !== 'library' ? recordId : '';
   const [recipeSearch, setRecipeSearch] = useState('');
   const [showRecipeResults, setShowRecipeResults] = useState(false);
   const [expandedLinks, setExpandedLinks] = useState({});
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState('calculator');
+  const activeTab = recordId === 'library' && (permissions.isOwner || permissions.canViewLibrary) ? 'library' : 'calculator';
   const [unevenPromptOpen, setUnevenPromptOpen] = useState(false);
+
+  useEffect(() => {
+    if (!userId) return;
+    try { localStorage.setItem('knox-crafting-' + userId, JSON.stringify({ desired, calculatedDesired })); } catch {}
+  }, [userId, desired, calculatedDesired]);
 
   const canAdd = permissions.isOwner || permissions.canAdd;
   const canEdit = permissions.isOwner || permissions.canEdit;
@@ -41,13 +48,26 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
     if (error) setNotice(error.message);
     else {
       setRecipes(data || []);
-      setSelectedRecipeId(current => current && (data || []).some(r => r.id === current) ? current : '');
+
     }
     setLoading(false);
   };
   useEffect(() => { load(); }, [canViewHidden]);
 
-  const selectedRecipe = recipes.find(r => r.id === selectedRecipeId);
+  const selectedRecipe = recipes.find(r => String(r.id) === selectedRecipeId && (canViewHidden || !r.is_hidden));
+  useEffect(() => {
+    if (selectedRecipeId) { setRecipeSearch(selectedRecipe?.name || ''); setShowRecipeResults(false); }
+    else if (activeTab === 'library') { setRecipeSearch(''); setShowRecipeResults(false); }
+    setExpandedLinks({});
+    setEditing(null); setUnevenPromptOpen(false);
+  }, [selectedRecipeId, selectedRecipe?.name, activeTab]);
+  const selectRecipe = id => onRecordChange(id ? String(id) : null);
+  useEffect(() => {
+    const reset = () => { setRecipeSearch(''); setShowRecipeResults(false); };
+    window.addEventListener('popstate', reset);
+    return () => window.removeEventListener('popstate', reset);
+  }, []);
+
   const target = Math.max(0, Number(calculatedDesired) || 0);
   const totals = new Map();
   const findLinkedRecipe = (ingredientName, parentId) => recipes.find(r => r.id !== parentId &&
@@ -112,7 +132,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
   };
   const visibleRecipes = useMemo(() => recipes.filter(r =>
     (canViewHidden || !r.is_hidden) &&
-    matchesWordStarts(`${r.name} ${r.output_name} ${r.description} ${(r.ingredients || []).map(i => i.name).join(' ')}`, search)
+    (!search.trim() || matchesWordStarts(`${r.name} ${r.output_name} ${r.description} ${(r.ingredients || []).map(i => i.name).join(' ')}`, search))
   ), [recipes, search, canViewHidden]);
 
   const setDraftField = (key, value) => setDraft(current => ({ ...current, [key]: value }));
@@ -154,16 +174,16 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
     <div className="crafting-page">
       <div className="crafting-heading">
         <div><div className="eyebrow">KNOX HQ • WORKSHOP</div><h2>Crafting</h2><p>Choose what you're making and calculate exactly what you need.</p></div>
-        <button className="outline-btn" onClick={onClose}><ArrowLeft size={15}/> Back</button>
+        <button className="outline-btn" onClick={recordId ? () => { setRecipeSearch(""); onRecordChange(null); } : onClose}><ArrowLeft size={15}/> {recordId ? "All recipes" : "Back"}</button>
       </div>
       <div className="crafting-tabs">
-        <button className={activeTab === 'calculator' ? 'active' : ''} onClick={() => setActiveTab('calculator')}><Calculator size={15}/> Crafting calculator</button>
-        {canViewLibrary && <button className={activeTab === 'library' ? 'active' : ''} onClick={() => setActiveTab('library')}><BookOpen size={15}/> Recipe library</button>}
+        <button className={activeTab === 'calculator' ? 'active' : ''} onClick={() => { setRecipeSearch(''); onRecordChange(null); }}><Calculator size={15}/> Crafting calculator</button>
+        {canViewLibrary && <button className={activeTab === 'library' ? 'active' : ''} onClick={() => onRecordChange('library')}><BookOpen size={15}/> Recipe library</button>}
       </div>
       {notice && <div className="crafting-notice">{notice}<button onClick={() => setNotice('')}><X size={14}/></button></div>}
       {loading ? <p>Loading crafting data...</p> : activeTab === 'calculator' ? (
         <section className="crafting-calculator">
-          <div className="calculator-head"><Calculator size={17}/> WHAT ARE YOU MAKING?</div>
+          <div className="calculator-head"><Calculator size={17}/> WHAT ARE YOU MAKING?</div>{selectedRecipeId && !selectedRecipe && <div className="crafting-empty">This recipe is unavailable or you no longer have access.</div>}
           {!recipes.length ? <div className="crafting-empty">No recipes are available yet.</div> : <>
             <label className="crafting-select-recipe">I want to make
               <div className="crafting-recipe-picker">
@@ -177,7 +197,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
                     onFocus={() => setShowRecipeResults(true)}
                     onChange={e => {
                       setRecipeSearch(e.target.value);
-                      setSelectedRecipeId('');
+                      selectRecipe('');
                       setShowRecipeResults(true);
                     }}
                     onKeyDown={e => {
@@ -186,7 +206,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
                         const match = recipes.find(recipe => matchesWordStarts(recipe.name, recipeSearch));
                         if (match) {
                           e.preventDefault();
-                          setSelectedRecipeId(match.id);
+                          selectRecipe(match.id);
                           setRecipeSearch(match.name);
                           setShowRecipeResults(false);
                           setExpandedLinks({});
@@ -194,7 +214,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
                       }
                     }}
                   />
-                  {recipeSearch && <button type="button" onClick={() => { setRecipeSearch(''); setSelectedRecipeId(''); setShowRecipeResults(true); }}>Clear</button>}
+                  {recipeSearch && <button type="button" onClick={() => { setRecipeSearch(''); selectRecipe(''); setShowRecipeResults(true); }}>Clear</button>}
                 </div>
                 {showRecipeResults && recipeSearch.trim() && <div className="crafting-recipe-results">
                   {recipes.filter(recipe => matchesWordStarts(recipe.name, recipeSearch)).slice(0, 10).map(recipe => <button
@@ -202,7 +222,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
                     key={recipe.id}
                     onMouseDown={e => e.preventDefault()}
                     onClick={() => {
-                      setSelectedRecipeId(recipe.id);
+                      selectRecipe(recipe.id);
                       setRecipeSearch(recipe.name);
                       setShowRecipeResults(false);
                       setExpandedLinks({});
@@ -243,7 +263,7 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
           </div>
           {!visibleRecipes.length ? <div className="crafting-empty">No recipes match your search.</div> : <div className="recipe-grid">
             {visibleRecipes.map(recipe => <article className="recipe-card" key={recipe.id}>
-              <div className="recipe-card-head"><div><div className="eyebrow">{recipe.is_hidden ? 'HIDDEN RECIPE' : 'RECIPE'}</div><h3>{recipe.name}</h3></div><div className="recipe-actions">{canEdit && <button className="outline-btn" onClick={() => openEdit(recipe)}>Edit</button>}{canDelete && <button className="danger-icon" onClick={() => remove(recipe)} title="Delete recipe"><Trash2 size={15}/></button>}</div></div>
+              <div className="recipe-card-head"><div><div className="eyebrow">{recipe.is_hidden ? 'HIDDEN RECIPE' : 'RECIPE'}</div><h3>{recipe.name}</h3></div><div className="recipe-actions"><button className="outline-btn" onClick={() => selectRecipe(recipe.id)}>Calculate</button>{canEdit && <button className="outline-btn" onClick={() => openEdit(recipe)}>Edit</button>}{canDelete && <button className="danger-icon" onClick={() => remove(recipe)} title="Delete recipe"><Trash2 size={15}/></button>}</div></div>
               {recipe.description && <p className="recipe-description">{recipe.description}</p>}
               <div className="recipe-output"><span>MAKES</span><strong>{recipe.output_quantity} × {recipe.output_name}</strong></div>
               <div className="ingredient-list"><div className="ingredient-title">INGREDIENTS</div>{(recipe.ingredients || []).map((item, i) => <div className="ingredient-row" key={i}><span>{item.name}</span><strong>{numberText(item.quantity)}</strong></div>)}</div>
@@ -276,3 +296,4 @@ export default function CraftingPanel({ onClose, permissions = {} }) {
     </div>
   );
 }
+
