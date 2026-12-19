@@ -2179,3 +2179,100 @@ input:not([type="checkbox"]),select,textarea {box-sizing:border-box;max-width:10
 .knox-redesign .layout > .sidebar button:not(.cat):not(.pin-row) {
   border-color: #59391f;
 }
+
+
+/* KNOX HQ orange directory chrome and consistent themed scrollbars */
+.knox-redesign .app-sidebar {
+  background: linear-gradient(180deg, #241309 0%, #17100c 48%, #110d0a 100%) !important;
+  border-right: 1px solid #70401f !important;
+  box-shadow: inset -1px 0 0 #ff8a2418;
+}
+.knox-redesign .sidebar-brand {
+  border-bottom-color: #70401f !important;
+}
+.knox-redesign .sidebar-section-label {
+  color: #d88a4b !important;
+}
+.knox-redesign .primary-nav .nav-link {
+  color: #dfc6b2;
+}
+.knox-redesign .primary-nav .nav-link svg {
+  color: #d58a4d;
+}
+.knox-redesign .primary-nav .nav-link:hover {
+  background: #321b0d !important;
+  border-color: #75431f !important;
+  color: #ffb36b !important;
+}
+.knox-redesign .primary-nav .nav-link.active {
+  background: linear-gradient(90deg, #69320f 0%, #351b0d 100%) !important;
+  border-color: #a85b25 !important;
+  color: #ffb36b !important;
+  box-shadow: inset 3px 0 0 #ff8a24, 0 3px 12px #0005;
+}
+.knox-redesign .primary-nav .nav-link.active svg {
+  color: #ff9a43;
+}
+.knox-redesign .sidebar-user {
+  border-top-color: #70401f !important;
+  border-bottom-color: #70401f !important;
+}
+.knox-redesign .user-avatar {
+  background: #54280f !important;
+  border-color: #a85b25 !important;
+  color: #ffb36b !important;
+}
+.knox-redesign .sidebar-user-copy small,
+.knox-redesign .sidebar-disclaimer {
+  color: #c18a62 !important;
+}
+.knox-redesign .signout-link:hover {
+  background: #321b0d !important;
+  color: #ffb36b !important;
+}
+.knox-redesign .redesigned-topbar {
+  background: linear-gradient(90deg, #241309 0%, #17100c 55%, #120e0b 100%) !important;
+  border-bottom: 1px solid #70401f !important;
+  box-shadow: 0 3px 14px #0005;
+}
+.knox-redesign .page-heading .page-kicker {
+  color: #e28b49 !important;
+}
+.knox-redesign .page-heading h1 {
+  color: #fff1e5;
+}
+.knox-redesign .redesigned-actions .live-dot {
+  color: #e6a36e;
+}
+
+/* Firefox and Chromium/WebKit scrollbars, applied across the whole workspace */
+.knox-redesign,
+.knox-redesign * {
+  scrollbar-width: thin;
+  scrollbar-color: #a65a22 #1a120d;
+}
+.knox-redesign *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.knox-redesign *::-webkit-scrollbar-track {
+  background: #1a120d;
+  border-radius: 8px;
+}
+.knox-redesign *::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #c87532, #854319);
+  border: 2px solid #1a120d;
+  border-radius: 8px;
+}
+.knox-redesign *::-webkit-scrollbar-thumb:hover {
+  background: #f18a37;
+}
+.knox-redesign *::-webkit-scrollbar-corner {
+  background: #1a120d;
+}
+@media (max-width: 900px) {
+  .knox-redesign .app-sidebar {
+    background: linear-gradient(90deg, #241309, #17100c) !important;
+    border-top-color: #70401f !important;
+  }
+}
