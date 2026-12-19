@@ -1691,3 +1691,29 @@ input:not([type="checkbox"]),select,textarea {box-sizing:border-box;max-width:10
 .calculator-page *::-webkit-scrollbar-thumb:hover {
   background: #ff8a24;
 }
+
+/* THE KNOX workspace refresh */
+.knox-redesign{display:flex;min-height:100vh;background:#08090b}
+.knox-redesign .app-sidebar{width:252px;min-width:252px;min-height:100vh;position:sticky;top:0;align-self:flex-start;height:100vh;display:flex;flex-direction:column;padding:22px 15px 16px;background:linear-gradient(180deg,#111214 0%,#0b0c0e 100%);border-right:1px solid #292a2d;z-index:1200}
+.sidebar-brand{display:flex;align-items:center;gap:12px;padding:5px 8px 24px;border-bottom:1px solid #292a2d;margin-bottom:24px}
+.sidebar-brand-mark{width:54px;height:54px;display:grid;place-items:center;flex:none;border:1px solid #ff7818;border-radius:14px;background:radial-gradient(circle at 50% 35%,#46230f,#17100b 70%);color:#ff791b;font-family:'Barlow Condensed',sans-serif;font-size:38px;font-weight:800;text-shadow:0 0 18px #ff791b88}
+.sidebar-brand-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sidebar-brand-copy span{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:800;letter-spacing:1.6px;color:#fff}
+.sidebar-brand-copy small{font-size:9px;letter-spacing:1.1px;color:#ff9a45;font-weight:700}
+.sidebar-section-label{padding:0 11px 9px;color:#777b82;font-size:10px;font-weight:800;letter-spacing:1.5px}
+.primary-nav{display:flex;flex-direction:column;gap:5px}
+.nav-link{display:flex;align-items:center;gap:13px;width:100%;min-height:46px;padding:0 13px;border:1px solid transparent;border-radius:9px;background:transparent;color:#c8c9cc;text-align:left;font:600 14px 'DM Sans',sans-serif;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.nav-link svg{color:#96999f;flex:none}.nav-link:hover{background:#1a1b1e;color:#fff;border-color:#303136}.nav-link:hover svg,.nav-link.active svg{color:#ff8428}
+.nav-link.active{background:linear-gradient(90deg,#3a210f,#21160f);border-color:#633718;color:#ff9a45;box-shadow:inset 3px 0 #ff791b}
+.sidebar-admin{margin-top:26px}.sidebar-bottom{margin-top:auto}
+.sidebar-user{display:flex;align-items:center;gap:11px;padding:13px 8px;border-top:1px solid #292a2d;border-bottom:1px solid #292a2d;margin-bottom:9px}
+.user-avatar{width:37px;height:37px;display:grid;place-items:center;border-radius:50%;background:#3a2415;border:1px solid #854619;color:#ff9b4d;font-weight:800}
+.sidebar-user-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.sidebar-user-copy strong{font-size:13px;color:#f4f4f4;overflow:hidden;text-overflow:ellipsis}.sidebar-user-copy small{font-size:9px;letter-spacing:1px;color:#ff9b4d;font-weight:700}
+.sidebar-disclaimer{padding:14px 7px 0;color:#686b71;font-size:9px;line-height:1.7;letter-spacing:.6px}
+.app-content{min-width:0;flex:1;display:flex;flex-direction:column}
+.knox-redesign .redesigned-topbar{position:sticky;top:0;z-index:1100;min-height:82px;height:auto;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 30px;background:#101113ed;border-bottom:1px solid #292a2d;backdrop-filter:blur(16px)}
+.page-heading{display:flex;flex-direction:column;gap:3px}.page-kicker{font-size:9px;font-weight:800;letter-spacing:1.5px;color:#ff8a2b}.page-heading h1{margin:0;color:#f4f4f4;font:700 25px 'Barlow Condensed',sans-serif;letter-spacing:.3px}
+.redesigned-actions{display:flex;align-items:center;gap:12px}.knox-redesign .live-dot{font-size:9px;letter-spacing:1px}.mobile-signout{display:none}
+.knox-redesign > .app-content > .layout{min-height:calc(100vh - 82px)}.knox-redesign .mobile-foot{margin-top:auto}
+@media(max-width:900px){.knox-redesign .app-sidebar{width:218px;min-width:218px}.knox-redesign .redesigned-topbar{padding:12px 18px}}
+@media(max-width:680px){.knox-redesign{display:block;padding-bottom:68px}.knox-redesign .app-sidebar{position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;min-width:0;height:66px;min-height:0;padding:6px 7px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid #39302a;background:#101113f5}.sidebar-brand,.sidebar-section-label,.sidebar-admin,.sidebar-bottom{display:none}.primary-nav{height:100%;display:flex;flex-direction:row;justify-content:space-around;gap:3px}.primary-nav .nav-link{height:52px;min-height:52px;min-width:0;flex:1;flex-direction:column;justify-content:center;gap:3px;padding:4px 2px;border-radius:7px;font-size:9px}.primary-nav .nav-link svg{width:18px;height:18px}.knox-redesign .redesigned-topbar{min-height:68px;padding:10px 14px}.page-heading h1{font-size:22px}.knox-redesign .live-dot{display:none}.mobile-signout{display:inline-flex}.knox-redesign .layout{display:flex;flex-direction:column}.knox-redesign .layout > .sidebar{width:100%;max-width:none}.knox-redesign .map-area{min-height:65vh}}
