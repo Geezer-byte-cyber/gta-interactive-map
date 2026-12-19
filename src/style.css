@@ -2081,3 +2081,39 @@ input:not([type="checkbox"]),select,textarea {box-sizing:border-box;max-width:10
   border-radius: 7px;
   box-shadow: 0 8px 35px #0008;
 }
+
+
+/* Map viewport: remove inner gutters so the map fills its frame edge-to-edge */
+.knox-redesign .map-frame {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 !important;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.knox-redesign .map-frame > .leaflet-container,
+.knox-redesign .map-frame .leaflet-map,
+.knox-redesign .map-frame .leaflet-container.leaflet-touch {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+.knox-redesign .layout > .map-area {
+  min-height: 0;
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .knox-redesign .map-frame {
+    height: 65vh;
+    min-height: 420px;
+  }
+}
