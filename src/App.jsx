@@ -976,8 +976,8 @@ function App() {
           {hasCatalogueAccess && <button className={activeSection === 'catalogue' ? 'nav-link active' : 'nav-link'} onClick={() => setActiveSection('catalogue')}><BookOpen size={18}/><span>Catalogue</span></button>}
           {hasCraftingAccess && <button className={activeSection === 'crafting' ? 'nav-link active' : 'nav-link'} onClick={() => setActiveSection('crafting')}><Wrench size={18}/><span>Crafting</span></button>}
           {hasCalculatorAccess && <button className={activeSection === 'calculator' ? 'nav-link active' : 'nav-link'} onClick={() => setActiveSection('calculator')}><CalculatorIcon size={18}/><span>Calculator</span></button>}
+          {isOwner && <button className="nav-link admin-nav-link" onClick={() => setAdminOpen(true)}><ShieldCheck size={18}/><span>Admin</span></button>}
         </nav>
-        {isOwner && <div className="sidebar-admin"><div className="sidebar-section-label">MANAGEMENT</div><button className="nav-link" onClick={() => setAdminOpen(true)}><ShieldCheck size={18}/><span>Admin panel</span></button></div>}
         <div className="sidebar-bottom">
           <div className="sidebar-user">
             <div className="user-avatar">{String(effectiveProfile?.username || 'K').slice(0,1).toUpperCase()}</div>
